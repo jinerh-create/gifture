@@ -1,0 +1,290 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="AI Bouquet Builder — Gifture" description="Tell us about the occasion and let our AI suggest the perfect bouquet for your budget.">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,#0f172a,#1e293b,#0f4c4c);padding:72px 0;text-align:center">
+    <div class="container">
+      <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:999px;padding:6px 16px;font-size:12px;color:rgba(255,255,255,0.7);margin-bottom:20px;font-weight:600;letter-spacing:0.05em">
+        ✨ AI POWERED
+      </div>
+      <h1 style="font-family:var(--font-serif);font-size:3rem;font-weight:700;color:white;margin-bottom:14px;line-height:1.15">
+        Build Your Perfect<br/>Bouquet with AI
+      </h1>
+      <p style="color:rgba(255,255,255,0.65);font-size:17px;max-width:520px;margin:0 auto">Tell us the occasion, your budget, and preferences — we'll suggest the ideal arrangement instantly.</p>
+    </div>
+  </div>
+
+  <!-- Builder UI -->
+  <div class="container" style="max-width:760px;padding:48px 16px">
+
+    <!-- Step indicators -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:40px" id="step-indicators">
+      {[1,2,3].map((n, i) => (
+        <div style="display:flex;align-items:center">
+          <div id={`step-dot-${n}`} style={`width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:${n===1?'var(--teal)':'var(--border)'};color:${n===1?'white':'var(--muted)'};transition:all 0.3s`}>{n}</div>
+          {i < 2 && <div id={`step-line-${n}`} style="width:80px;height:2px;background:var(--border);transition:all 0.3s"></div>}
+        </div>
+      ))}
+    </div>
+
+    <!-- Step 1: Occasion & Budget -->
+    <div id="step-1" class="builder-step">
+      <div style="background:white;border:1px solid var(--border);border-radius:20px;padding:36px">
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin-bottom:6px">Tell us about the occasion</h2>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:28px">Step 1 of 3 — Basic details</p>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">What's the occasion? *</label>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px" id="occasion-grid">
+              {[
+                {id:'birthday',icon:'🎂',label:'Birthday'},
+                {id:'anniversary',icon:'💑',label:'Anniversary'},
+                {id:'valentines',icon:'❤️',label:'Valentine\'s'},
+                {id:'mothers',icon:'🌸',label:'Mother\'s Day'},
+                {id:'wedding',icon:'💍',label:'Wedding'},
+                {id:'graduation',icon:'🎓',label:'Graduation'},
+                {id:'apology',icon:'🥀',label:'Apology'},
+                {id:'just-because',icon:'🎁',label:'Just Because'},
+              ].map(o => (
+                <button
+                  class="occ-btn"
+                  data-id={o.id}
+                  onclick={`selectOccasion('${o.id}',this)`}
+                  style="border:2px solid var(--border);background:white;border-radius:12px;padding:12px 8px;text-align:center;cursor:pointer;transition:all 0.15s"
+                >
+                  <div style="font-size:26px;margin-bottom:4px">{o.icon}</div>
+                  <div style="font-size:11px;font-weight:600">{o.label}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">Who is this for?</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="recipient-grid">
+              {['Partner / Spouse','Mother','Friend','Sister','Colleague','Myself','Dad','Child'].map(r => (
+                <button class="tag-btn" onclick="selectRecipient(this)" style="border:1px solid var(--border);background:white;border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;transition:all 0.15s">
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Budget (MVR)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="budget-grid">
+              {[['Under 250','<250'],['250–400','250-400'],['400–600','400-600'],['600–1000','600-1000'],['1000+','>1000']].map(([l, v]) => (
+                <button class="tag-btn" data-value={v} onclick="selectBudget(this)" style="border:1px solid var(--border);background:white;border-radius:999px;padding:8px 18px;font-size:13px;cursor:pointer;transition:all 0.15s">
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button class="btn btn-primary btn-lg" onclick="goToStep2()" style="width:100%;margin-top:8px">
+            Next: Preferences →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Preferences -->
+    <div id="step-2" class="builder-step" style="display:none">
+      <div style="background:white;border:1px solid var(--border);border-radius:20px;padding:36px">
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin-bottom:6px">Your preferences</h2>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:28px">Step 2 of 3 — Flower & style preferences</p>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">Preferred colors</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="color-grid">
+              {[
+                {n:'Red',c:'#EF4444'},{n:'Pink',c:'#EC4899'},{n:'White',c:'#F3F4F6'},{n:'Purple',c:'#8B5CF6'},
+                {n:'Yellow',c:'#F59E0B'},{n:'Orange',c:'#F97316'},{n:'Blue',c:'#3B82F6'},{n:'Mixed',c:'linear-gradient(135deg,#EF4444,#EC4899,#F59E0B)'},
+              ].map(col => (
+                <button
+                  class="color-btn"
+                  data-color={col.n}
+                  onclick="toggleColor(this)"
+                  style={`width:40px;height:40px;border-radius:50%;background:${col.c};border:3px solid white;box-shadow:0 0 0 1px var(--border);cursor:pointer;transition:all 0.15s`}
+                  title={col.n}
+                ></button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">Flower type preference</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="flower-grid">
+              {['Roses 🌹','Lilies 💐','Tulips 🌷','Orchids 🌺','Sunflowers 🌻','Peonies','Mixed','Surprise me!'].map(f => (
+                <button class="tag-btn" onclick="toggleTag(this)" style="border:1px solid var(--border);background:white;border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;transition:all 0.15s">
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">Style / vibe</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="style-grid">
+              {['Classic & Elegant','Romantic','Cheerful & Bright','Minimalist','Tropical','Rustic / Dried','Luxurious'].map(s => (
+                <button class="tag-btn" onclick="selectStyle(this)" style="border:1px solid var(--border);background:white;border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;transition:all 0.15s">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:8px">Any allergies or things to avoid?</label>
+            <input id="avoid-input" class="input" placeholder="e.g. no lilies, no strong scents…" style="margin:0"/>
+          </div>
+
+          <div style="display:flex;gap:12px">
+            <button class="btn btn-outline" onclick="goToStep(1)" style="flex:1">← Back</button>
+            <button class="btn btn-primary" onclick="generateSuggestions()" style="flex:2">✨ Generate Suggestions →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Results -->
+    <div id="step-3" class="builder-step" style="display:none">
+      <div style="text-align:center;margin-bottom:28px">
+        <div style="font-size:48px;margin-bottom:10px">✨</div>
+        <h2 style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;margin-bottom:8px">Your Personalised Picks</h2>
+        <p style="color:var(--muted);font-size:14px" id="results-subtitle">Based on your preferences, here are our top recommendations:</p>
+      </div>
+      <div id="suggestions-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:28px"></div>
+      <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:24px;text-align:center">
+        <div style="font-weight:700;margin-bottom:6px">Want something completely custom?</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Chat with our florist to design a bespoke arrangement just for you.</p>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+          <a href="https://wa.me/9603000000" class="btn btn-sm" style="background:#25D366;color:white;border:none">💬 WhatsApp Florist</a>
+          <button class="btn btn-outline btn-sm" onclick="goToStep(1)">Try Again ↺</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</BaseLayout>
+
+<style>
+.occ-btn:hover, .tag-btn:hover { border-color:var(--teal)!important; background:var(--cream)!important; }
+.occ-btn.selected { border-color:var(--teal)!important; background:var(--teal-light, #e6f4f4)!important; color:var(--teal); }
+.tag-btn.selected { border-color:var(--teal)!important; background:var(--teal)!important; color:white!important; }
+.color-btn.selected { box-shadow:0 0 0 3px var(--teal)!important; transform:scale(1.15); }
+</style>
+
+<script>
+let choices = { occasion:'', recipient:'', budget:'', colors:[] as string[], flowers:[] as string[], style:'', avoid:'' };
+
+function selectOccasion(id: string, el: HTMLElement) {
+  choices.occasion = id;
+  document.querySelectorAll('.occ-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectRecipient(el: HTMLElement) {
+  document.querySelectorAll('#recipient-grid .tag-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  choices.recipient = el.textContent?.trim() || '';
+}
+
+function selectBudget(el: HTMLElement) {
+  document.querySelectorAll('#budget-grid .tag-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  choices.budget = (el as any).dataset.value;
+}
+
+function toggleColor(el: HTMLElement) {
+  el.classList.toggle('selected');
+  const color = (el as any).dataset.color;
+  if (choices.colors.includes(color)) {
+    choices.colors = choices.colors.filter(c => c !== color);
+  } else {
+    choices.colors.push(color);
+  }
+}
+
+function toggleTag(el: HTMLElement) {
+  el.classList.toggle('selected');
+  const val = el.textContent?.trim() || '';
+  if (choices.flowers.includes(val)) {
+    choices.flowers = choices.flowers.filter(f => f !== val);
+  } else {
+    choices.flowers.push(val);
+  }
+}
+
+function selectStyle(el: HTMLElement) {
+  document.querySelectorAll('#style-grid .tag-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  choices.style = el.textContent?.trim() || '';
+}
+
+function goToStep(n: number) {
+  document.querySelectorAll('.builder-step').forEach(s => (s as HTMLElement).style.display = 'none');
+  const step = document.getElementById(`step-${n}`);
+  if (step) step.style.display = 'block';
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById(`step-dot-${i}`) as HTMLElement;
+    if (dot) {
+      dot.style.background = i <= n ? 'var(--teal)' : 'var(--border)';
+      dot.style.color = i <= n ? 'white' : 'var(--muted)';
+    }
+    if (i < 3) {
+      const line = document.getElementById(`step-line-${i}`) as HTMLElement;
+      if (line) line.style.background = i < n ? 'var(--teal)' : 'var(--border)';
+    }
+  }
+}
+
+function goToStep2() {
+  if (!choices.occasion) { alert('Please select an occasion first.'); return; }
+  goToStep(2);
+}
+
+const DEMO_SUGGESTIONS = [
+  { name:'Classic Red Romance', price:349, emoji:'🌹', match:'98%', desc:'12 premium red roses with baby breath, wrapped in satin ribbon.' },
+  { name:'Pink Passion Bundle', price:299, emoji:'🌸', match:'94%', desc:'Mixed pink lilies and peonies in a rustic kraft wrap.' },
+  { name:'Luxury Rose Box', price:599, emoji:'💝', match:'91%', desc:'24 imported roses in a premium gift box with ribbon.' },
+  { name:'Romantic Sunset Mix', price:249, emoji:'🌷', match:'88%', desc:'Warm-toned tulips and roses — cheerful and heartfelt.' },
+];
+
+async function generateSuggestions() {
+  choices.avoid = (document.getElementById('avoid-input') as HTMLInputElement).value;
+  goToStep(3);
+  const grid = document.getElementById('suggestions-grid') as HTMLElement;
+  grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--muted)">✨ Finding perfect bouquets for you…</div>';
+
+  await new Promise(r => setTimeout(r, 1200));
+
+  const sub = document.getElementById('results-subtitle') as HTMLElement;
+  sub.textContent = `Top picks for a "${choices.occasion}" occasion${choices.recipient ? ` (for ${choices.recipient})` : ''}${choices.budget ? `, budget ${choices.budget} MVR` : ''}:`;
+
+  grid.innerHTML = DEMO_SUGGESTIONS.map(s => `
+    <div style="background:white;border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:box-shadow 0.2s" class="sug-card">
+      <div style="background:var(--cream);aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative">
+        ${s.emoji}
+        <div style="position:absolute;top:10px;right:10px;background:var(--teal);color:white;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px">
+          ${s.match} match
+        </div>
+      </div>
+      <div style="padding:16px">
+        <div style="font-weight:700;margin-bottom:4px">${s.name}</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">${s.desc}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-family:var(--font-serif);font-size:1.1rem;font-weight:700;color:var(--teal)">MVR ${s.price}</span>
+          <a href="/shop" class="btn btn-primary btn-sm" style="font-size:12px;padding:6px 14px">Order Now →</a>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+</script>

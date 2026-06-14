@@ -1,0 +1,286 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getProducts, getCategories, getOccasions, getBestsellers, getNewArrivals, getFeaturedProducts } from '../lib/db';
+
+const db = (Astro.locals as any).db as D1Database;
+
+let featured: any[] = [], bestsellers: any[] = [], newArrivals: any[] = [], categories: any[] = [], occasions: any[] = [];
+
+if (db) {
+  [featured, bestsellers, newArrivals, categories, occasions] = await Promise.all([
+    getFeaturedProducts(db, 6),
+    getBestsellers(db, 8),
+    getNewArrivals(db, 4),
+    getCategories(db),
+    getOccasions(db),
+  ]);
+}
+
+const displayOccasions = occasions.length > 0 ? occasions : [
+  { id: 'birthday', icon: '🎂', name: 'Birthday', href: '/occasions' },
+  { id: 'anniversary', icon: '💑', name: 'Anniversary', href: '/occasions' },
+  { id: 'valentines', icon: '❤️', name: "Valentine's", href: '/occasions' },
+  { id: 'mothers', icon: '🌸', name: "Mother's Day", href: '/occasions' },
+  { id: 'wedding', icon: '💍', name: 'Wedding', href: '/occasions' },
+  { id: 'graduation', icon: '🎓', name: 'Graduation', href: '/occasions' },
+  { id: 'newbaby', icon: '👶', name: 'New Baby', href: '/occasions' },
+  { id: 'congrats', icon: '🎉', name: 'Congrats', href: '/occasions' },
+  { id: 'apology', icon: '🥀', name: 'Apology', href: '/occasions' },
+  { id: 'corporate', icon: '🏢', name: 'Corporate', href: '/occasions' },
+  { id: 'sympathy', icon: '🕊️', name: 'Sympathy', href: '/occasions' },
+];
+
+const displayBestsellers = bestsellers.length > 0 ? bestsellers : [
+  { slug: '#', name: 'Red Rose Bouquet', price: 299, cat: 'Fresh Flowers', emoji: '🌹', badge: 'Bestseller' },
+  { slug: '#', name: 'Pink Lily Bundle', price: 249, cat: 'Fresh Flowers', emoji: '🌸', badge: 'Bestseller' },
+  { slug: '#', name: 'Luxury Gift Box', price: 549, cat: 'Gift Sets', emoji: '🎁', badge: 'Bestseller' },
+  { slug: '#', name: 'Sunflower Splash', price: 199, cat: 'Bouquets', emoji: '🌻', badge: 'Bestseller' },
+  { slug: '#', name: 'Mixed Orchid Set', price: 399, cat: 'Arrangements', emoji: '🌺', badge: 'Bestseller' },
+  { slug: '#', name: 'White Tulip Dream', price: 329, cat: 'Fresh Flowers', emoji: '🌷', badge: 'Bestseller' },
+  { slug: '#', name: 'Choco & Roses', price: 449, cat: 'Gift Sets', emoji: '🍫', badge: 'Bestseller' },
+  { slug: '#', name: 'Indoor Plant Box', price: 299, cat: 'Plants', emoji: '🪴', badge: 'Bestseller' },
+];
+
+const MVR = (n: number) => `MVR ${n.toLocaleString('en-MV', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+---
+<BaseLayout title="Gifture — Gift Someone Special">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container" style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center">
+      <div style="position:relative;z-index:1">
+        <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(201,148,60,0.2);border:1px solid rgba(201,148,60,0.4);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--gold-light);margin-bottom:20px">
+          🌹 Same-day delivery in Malé
+        </div>
+        <h1 class="hero-title">
+          Make Every<br/>
+          Moment <span>Unforgettable</span>
+        </h1>
+        <p class="hero-sub">
+          Premium flowers, luxury bouquets, and thoughtful gifts — delivered across the Maldives with love and care.
+        </p>
+        <div class="hero-actions">
+          <a href="/shop" class="btn btn-gold btn-lg">Shop Now</a>
+          <a href="/occasions" class="btn btn-lg" style="background:rgba(255,255,255,0.12);color:white;border:1px solid rgba(255,255,255,0.25)">Browse Occasions</a>
+        </div>
+        <div style="display:flex;gap:32px;margin-top:36px">
+          {[['500+','Products'],['5k+','Happy Customers'],['4.9★','Rating']].map(([n, l]) => (
+            <div>
+              <div style="font-family:var(--font-serif);font-size:22px;font-weight:700;color:white">{n}</div>
+              <div style="font-size:13px;color:rgba(255,255,255,0.55)">{l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;align-items:flex-end">
+        <!-- Arch hero image placeholder -->
+        <div class="arch" style="width:100%;max-width:340px;aspect-ratio:3/4;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center">
+          <div style="text-align:center">
+            <div style="font-size:72px">💐</div>
+            <div style="color:rgba(255,255,255,0.6);font-size:14px;margin-top:8px">Featured Bouquet</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;width:100%;max-width:340px">
+          <div style="flex:1;background:rgba(255,255,255,0.08);border-radius:16px;padding:16px;text-align:center">
+            <div style="font-size:32px">🌹</div>
+            <div style="color:white;font-size:13px;font-weight:600;margin-top:6px">Roses</div>
+            <div style="color:var(--gold-light);font-size:12px">from MVR 199</div>
+          </div>
+          <div style="flex:1;background:rgba(255,255,255,0.08);border-radius:16px;padding:16px;text-align:center">
+            <div style="font-size:32px">🎁</div>
+            <div style="color:white;font-size:13px;font-weight:600;margin-top:6px">Gift Sets</div>
+            <div style="color:var(--gold-light);font-size:12px">from MVR 349</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Occasions -->
+  <section class="section-sm" style="background:var(--white);border-bottom:1px solid var(--border)">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-title" style="font-size:1.4rem">Shop by Occasion</div>
+        </div>
+        <a href="/occasions" class="btn btn-ghost btn-sm">See all →</a>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px">
+        {displayOccasions.map((occ) => (
+          <a href={occ.href || `/occasions/${occ.id}`} class="occasion-pill">
+            <span class="occasion-icon">{occ.icon || '🌸'}</span>
+            <span class="occasion-name">{occ.name}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured / Bestsellers -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p style="font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:6px">Our Selection</p>
+          <h2 class="section-title">Bestselling Bouquets</h2>
+        </div>
+        <a href="/shop" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="grid-4">
+        {displayBestsellers.map((p) => (
+          <a href={p.slug === '#' ? '/shop' : `/shop/${p.slug}`} class="product-card" style="text-decoration:none">
+            <div class="product-card-badge gold">{p.badge || 'Bestseller'}</div>
+            <button class="product-card-wishlist" onclick="event.preventDefault();event.stopPropagation()">🤍</button>
+            <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:64px">{p.emoji || '💐'}</div>
+            <div class="product-card-body">
+              <div class="product-card-category">{p.cat || p.category_name || 'Bouquet'}</div>
+              <div class="product-card-name">{p.name}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="product-card-price">{MVR(p.price)}</span>
+                <button class="btn btn-primary btn-sm" style="padding:6px 12px;border-radius:8px" onclick="event.preventDefault();event.stopPropagation()">+ Add</button>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Gifture -->
+  <section class="section-sm" style="background:var(--teal)">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:40px">
+        <h2 style="font-family:var(--font-serif);color:white;font-size:2rem;font-weight:700">Why Choose Gifture?</h2>
+        <p style="color:rgba(255,255,255,0.6);margin-top:8px">The Maldives' most trusted flower & gift platform</p>
+      </div>
+      <div class="grid-4">
+        {[
+          { icon: '🚚', title: 'Same-Day Delivery', desc: 'Order before 2pm, delivered the same day across Malé & nearby islands.' },
+          { icon: '🌹', title: 'Always Fresh', desc: 'Hand-picked fresh flowers. We guarantee freshness or replace for free.' },
+          { icon: '🎨', title: 'Custom Bouquets', desc: 'Build your own bouquet with AI suggestions based on your budget & occasion.' },
+          { icon: '🔒', title: 'Anonymous Gifting', desc: 'Send surprise flowers without revealing your identity. Total privacy.' },
+          { icon: '📍', title: 'Live Tracking', desc: 'Watch your delivery in real-time on a map with driver ETA updates.' },
+          { icon: '💎', title: 'Loyalty Rewards', desc: 'Earn Petals with every order. Redeem for discounts and free gifts.' },
+          { icon: '📱', title: 'WhatsApp Orders', desc: "Too easy to order? Just WhatsApp us and we'll handle everything." },
+          { icon: '🏝️', title: 'Island Delivery', desc: 'We deliver to islands across all atolls via speed launch and boat.' },
+        ].map(f => (
+          <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:24px">
+            <div style="font-size:36px;margin-bottom:12px">{f.icon}</div>
+            <div style="font-family:var(--font-serif);font-size:16px;font-weight:600;color:white;margin-bottom:6px">{f.title}</div>
+            <p style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.6">{f.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Subscriptions Banner -->
+  <section class="section">
+    <div class="container">
+      <div style="background:linear-gradient(135deg,var(--gold-pale),var(--cream-dark));border:1px solid var(--border-dark);border-radius:24px;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center">
+        <div>
+          <div style="font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:10px">Never Miss a Moment</div>
+          <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;color:var(--black);margin-bottom:14px;line-height:1.2">
+            Subscribe to<br/>Weekly Flowers
+          </h2>
+          <p style="color:var(--muted);margin-bottom:24px;line-height:1.7">
+            Fresh flowers delivered every week — for your home, office, hotel, or loved one. Never forget to brighten someone's day.
+          </p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <a href="/subscriptions" class="btn btn-gold">Start Subscription</a>
+            <a href="/subscriptions" class="btn btn-outline-gold">Learn More</a>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          {[
+            { icon: '🌹', plan: 'Weekly', price: 'MVR 499 / week' },
+            { icon: '💐', plan: 'Biweekly', price: 'MVR 399 / 2 weeks' },
+            { icon: '🌷', plan: 'Monthly', price: 'MVR 299 / month' },
+            { icon: '🏢', plan: 'Office', price: 'MVR 799 / week' },
+          ].map(s => (
+            <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center;box-shadow:var(--shadow-sm)">
+              <div style="font-size:32px;margin-bottom:8px">{s.icon}</div>
+              <div style="font-weight:700;font-size:14px;color:var(--black);margin-bottom:4px">{s.plan}</div>
+              <div style="font-size:12px;color:var(--gold);font-weight:600">{s.price}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- New Arrivals -->
+  <section class="section" style="background:var(--white)">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <p style="font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--teal);margin-bottom:6px">Just Arrived</p>
+          <h2 class="section-title">New Arrivals</h2>
+        </div>
+        <a href="/shop?filter=new" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="grid-4">
+        {[
+          { name: 'Japanese Cherry Blossom', price: 599, emoji: '🌸', tag: 'Limited' },
+          { name: 'Exotic Bird of Paradise', price: 799, emoji: '🦜', tag: 'Rare' },
+          { name: 'Blue Hydrangea Bundle', price: 449, emoji: '💙', tag: 'New' },
+          { name: 'Golden Calla Lily', price: 649, emoji: '🌼', tag: 'New' },
+        ].map(p => (
+          <a href="/shop" class="product-card" style="text-decoration:none">
+            <div class="product-card-badge">{p.tag}</div>
+            <button class="product-card-wishlist" onclick="event.preventDefault()">🤍</button>
+            <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:64px">{p.emoji}</div>
+            <div class="product-card-body">
+              <div class="product-card-category">New Arrival</div>
+              <div class="product-card-name">{p.name}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="product-card-price">{MVR(p.price)}</span>
+                <button class="btn btn-primary btn-sm" style="padding:6px 12px;border-radius:8px" onclick="event.preventDefault()">+ Add</button>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- AI Bouquet Builder Teaser -->
+  <section class="section">
+    <div class="container">
+      <div style="background:var(--black);border-radius:28px;padding:60px;text-align:center;position:relative;overflow:hidden">
+        <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;border-radius:50%;background:rgba(201,148,60,0.15)"></div>
+        <div style="position:absolute;bottom:-40px;left:-40px;width:150px;height:150px;border-radius:50%;background:rgba(0,85,85,0.3)"></div>
+        <div style="position:relative;z-index:1">
+          <div style="font-size:48px;margin-bottom:16px">✨</div>
+          <h2 style="font-family:var(--font-serif);font-size:2.2rem;font-weight:700;color:white;margin-bottom:12px">AI Bouquet Builder</h2>
+          <p style="color:rgba(255,255,255,0.6);font-size:16px;margin-bottom:32px;max-width:480px;margin-left:auto;margin-right:auto">
+            Tell us your budget, occasion, and favorite colors. Our AI creates the perfect bouquet suggestion just for you in seconds.
+          </p>
+          <a href="/shop/ai-builder" class="btn btn-gold btn-lg" style="font-size:16px">Try AI Bouquet Builder →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Track Order CTA -->
+  <section class="section-sm" style="background:var(--cream-dark)">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px">
+      <div>
+        <h3 style="font-family:var(--font-serif);font-size:1.5rem;margin-bottom:4px">Track Your Order</h3>
+        <p style="color:var(--muted)">Enter your order number to see real-time delivery status.</p>
+      </div>
+      <form action="/track" method="get" style="display:flex;gap:10px;flex-wrap:wrap">
+        <input name="order" placeholder="e.g. GFT260614-ABCD" class="input" style="width:240px;margin:0"/>
+        <button type="submit" class="btn btn-primary">Track →</button>
+      </form>
+    </div>
+  </section>
+
+</BaseLayout>
+
+<style>
+@media (max-width:768px) {
+  .hero .container { grid-template-columns:1fr !important; }
+  .hero .container > div:last-child { display:none; }
+}
+</style>

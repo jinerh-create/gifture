@@ -1,0 +1,457 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProduct, getProducts, getAddons, getReviews } from '../../lib/db';
+import type { Product, Addon, Review } from '../../lib/types';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const db = (Astro.locals as any).db as D1Database;
+
+let product: Product | null = null;
+let related: Product[] = [];
+let addons: Addon[] = [];
+let reviews: Review[] = [];
+
+const DEMO: Product = {
+  id: 'p-demo', slug: slug || 'red-rose-bouquet',
+  name: 'Red Rose Bouquet', price: 299, compare_price: 399,
+  description: 'A stunning arrangement of 12 premium red roses, hand-picked and freshly cut. Perfect for anniversaries, birthdays, or just to say "I love you." Each bouquet is professionally arranged and delivered in our signature Gifture box.\n\nRoses symbolize love, passion, and deep emotion — making this bouquet the perfect way to express your feelings.',
+  category_id: 'c1', category_name: 'Fresh Flowers',
+  type: 'physical', stock: 12, low_stock_alert: 3, track_stock: 1,
+  is_customizable: 1, is_featured: 1, is_bestseller: 1, is_new_arrival: 0,
+  is_seasonal: 0, is_active: 1, sort_order: 1,
+  care_guide: 'Trim stems at an angle under water. Change water every 2 days. Keep away from direct sunlight and fruits. Should last 7–10 days.',
+  flower_meaning: 'Red roses symbolize love, passion, and deep romantic feelings.',
+  lifespan_days: 8,
+  sku: 'RRB-001', cost_price: null, name_dv: null,
+  created_at: '2026-01-01', updated_at: '2026-01-01',
+  images: [{ id:'i1', product_id:'p-demo', url:'', alt:'Red Rose Bouquet', sort_order:1, is_primary:1 }],
+};
+
+const DEMO_ADDONS: Addon[] = [
+  { id:'a1', name:'Greeting Card', name_dv:null, category:'card', price:25, image_url:null, stock:50, is_active:1 },
+  { id:'a2', name:'Luxury Gift Box', name_dv:null, category:'packaging', price:75, image_url:null, stock:20, is_active:1 },
+  { id:'a3', name:'Chocolates (200g)', name_dv:null, category:'food', price:120, image_url:null, stock:30, is_active:1 },
+  { id:'a4', name:'Teddy Bear', name_dv:null, category:'gift', price:199, image_url:null, stock:10, is_active:1 },
+  { id:'a5', name:'Balloon Bouquet', name_dv:null, category:'decor', price:149, image_url:null, stock:15, is_active:1 },
+  { id:'a6', name:'Perfume (Mini)', name_dv:null, category:'gift', price:299, image_url:null, stock:8, is_active:1 },
+];
+
+const DEMO_REVIEWS: Review[] = [
+  { id:'r1', order_id:'o1', user_id:'u1', product_id:'p-demo', rating:5, title:'Absolutely beautiful!', body:'The roses arrived fresh and perfectly arranged. My wife loved them. Delivery was on time and the packaging was premium. Will definitely order again!', photo_urls:null, driver_rating:5, is_approved:1, is_featured:1, created_at:'2026-05-20', user_name:'Ahmed Rasheed', user_avatar:null },
+  { id:'r2', order_id:'o2', user_id:'u2', product_id:'p-demo', rating:5, title:'Perfect anniversary gift', body:'Ordered for our 5th anniversary. The bouquet was stunning and my partner was surprised and delighted. Gifture really delivers quality!', photo_urls:null, driver_rating:4, is_approved:1, is_featured:0, created_at:'2026-05-15', user_name:'Mariyam Ali', user_avatar:null },
+  { id:'r3', order_id:'o3', user_id:'u3', product_id:'p-demo', rating:4, title:'Great quality', body:'Fresh flowers and good packaging. Delivery was a bit delayed but the staff apologized and gave a discount on next order. Happy overall.', photo_urls:null, driver_rating:3, is_approved:1, is_featured:0, created_at:'2026-05-10', user_name:'Ibrahim Hassan', user_avatar:null },
+];
+
+if (db && slug) {
+  try {
+    [product, addons, reviews] = await Promise.all([
+      getProduct(db, slug),
+      getAddons(db),
+      getReviews(db, slug),
+    ]);
+    if (product) {
+      related = await getProducts(db, { category: product.category_id || undefined, limit: 4 });
+      related = related.filter(r => r.id !== product!.id).slice(0, 4);
+    }
+  } catch {}
+}
+
+const p = product || DEMO;
+const displayAddons = addons.length > 0 ? addons : DEMO_ADDONS;
+const displayReviews = reviews.length > 0 ? reviews : DEMO_REVIEWS;
+const displayRelated = related.length > 0 ? related : [];
+
+if (!p) return Astro.redirect('/shop');
+
+const hasDiscount = !!(p.compare_price && p.compare_price > p.price);
+const pct = hasDiscount ? Math.round((1 - p.price / p.compare_price!) * 100) : 0;
+const avgRating = displayReviews.length > 0
+  ? (displayReviews.reduce((s, r) => s + r.rating, 0) / displayReviews.length).toFixed(1)
+  : '5.0';
+const primaryImage = p.images?.find(i => i.is_primary) || p.images?.[0] || null;
+const galleryImages = p.images || [];
+const isLowStock = (p.stock > 0 && p.stock <= 5) && p.track_stock === 1;
+const outOfStock = p.stock === 0 && p.track_stock === 1;
+const descParagraphs = (p.description || '').split('\n\n').filter(Boolean);
+
+const MVR = (n: number) => `MVR ${n.toLocaleString('en-MV', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+---
+
+<BaseLayout title={`${p.name} — Gifture`} description={p.description?.substring(0, 160) || ''}>
+
+  <!-- Breadcrumb -->
+  <div style="background:var(--cream-dark);border-bottom:1px solid var(--border);padding:12px 0">
+    <div class="container" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+      <a href="/" style="color:var(--muted);text-decoration:none">Home</a>
+      <span>›</span>
+      <a href="/shop" style="color:var(--muted);text-decoration:none">Shop</a>
+      <span>›</span>
+      {p.category_name && <><a href={`/shop?cat=${p.category_id}`} style="color:var(--muted);text-decoration:none">{p.category_name}</a><span>›</span></>}
+      <span style="color:var(--text)">{p.name}</span>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:32px;padding-bottom:60px">
+
+    <!-- Product layout -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start">
+
+      <!-- Images -->
+      <div>
+        <div id="main-image" style="aspect-ratio:1;background:var(--cream);border-radius:20px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:100px;margin-bottom:12px;border:1px solid var(--border)">
+          {primaryImage?.url
+            ? <img src={primaryImage.url} alt={p.name} style="width:100%;height:100%;object-fit:cover"/>
+            : <span>💐</span>
+          }
+        </div>
+        {galleryImages.length > 1 && (
+          <div style="display:flex;gap:8px;overflow-x:auto">
+            {galleryImages.map((img, i) => (
+              <button
+                onclick={`switchImage('${img.url}')`}
+                style="flex-shrink:0;width:72px;height:72px;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:var(--cream);cursor:pointer;padding:0"
+              >
+                <img src={img.url} alt="" style="width:100%;height:100%;object-fit:cover"/>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <!-- Info panel -->
+      <div style="position:sticky;top:80px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <a href={`/shop?cat=${p.category_id}`} style="font-size:12px;font-weight:600;color:var(--teal);text-transform:uppercase;letter-spacing:0.08em;text-decoration:none">{p.category_name || 'Bouquet'}</a>
+          {p.is_bestseller && <span class="product-card-badge" style="position:static;font-size:11px">Bestseller</span>}
+          {p.is_new_arrival && <span class="product-card-badge" style="position:static;font-size:11px;background:var(--teal)">New</span>}
+        </div>
+
+        <h1 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;color:var(--black);margin-bottom:12px;line-height:1.2">{p.name}</h1>
+
+        <!-- Rating -->
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+          <div style="display:flex;gap:2px">
+            {[1,2,3,4,5].map(n => (
+              <span style={`font-size:16px;${n <= Math.round(Number(avgRating)) ? 'color:#F59E0B' : 'color:#D1D5DB'}`}>★</span>
+            ))}
+          </div>
+          <span style="font-size:14px;font-weight:600;color:var(--text)">{avgRating}</span>
+          <span style="font-size:13px;color:var(--muted)">({displayReviews.length} reviews)</span>
+        </div>
+
+        <!-- Price -->
+        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:20px">
+          <span style="font-family:var(--font-serif);font-size:2rem;font-weight:700;color:var(--teal)">{MVR(p.price)}</span>
+          {hasDiscount && <span style="font-size:1.1rem;color:var(--muted);text-decoration:line-through">{MVR(p.compare_price!)}</span>}
+          {hasDiscount && <span style="background:#FEF2F2;color:#B91C1C;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px">Save {pct}%</span>}
+        </div>
+
+        {isLowStock && <div style="display:inline-flex;align-items:center;gap:6px;background:#FEF2F2;border:1px solid #FCA5A5;color:#B91C1C;font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;margin-bottom:16px">⚠ Only {p.stock} left in stock!</div>}
+        {outOfStock && <div style="display:inline-flex;align-items:center;gap:6px;background:#F3F4F6;border:1px solid var(--border);color:var(--muted);font-size:13px;font-weight:600;padding:6px 12px;border-radius:8px;margin-bottom:16px">✕ Out of Stock</div>}
+
+        <!-- Delivery badges -->
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
+          <div style="display:flex;align-items:center;gap:6px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px">
+            <span>🚚</span> <span style="font-weight:600">Same-day delivery</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px">
+            <span>🌹</span> <span style="font-weight:600">Freshness guarantee</span>
+          </div>
+          {p.lifespan_days && (
+            <div style="display:flex;align-items:center;gap:6px;background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12px">
+              <span>⏳</span> <span style="font-weight:600">Lasts ~{p.lifespan_days} days</span>
+            </div>
+          )}
+        </div>
+
+        <!-- Quantity & Add to cart -->
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden">
+            <button onclick="changeQty(-1)" style="width:40px;height:44px;border:none;background:var(--cream);cursor:pointer;font-size:18px;color:var(--text)">−</button>
+            <span id="qty-display" style="width:48px;text-align:center;font-weight:600;font-size:16px">1</span>
+            <button onclick="changeQty(1)" style="width:40px;height:44px;border:none;background:var(--cream);cursor:pointer;font-size:18px;color:var(--text)">+</button>
+          </div>
+          {!outOfStock && (
+            <button
+              id="add-to-cart"
+              onclick="addToCart()"
+              class="btn btn-primary"
+              style="flex:1;font-size:16px;padding:12px 24px"
+            >🛒 Add to Cart</button>
+          )}
+          {outOfStock && <button disabled class="btn btn-primary" style="flex:1;opacity:0.5;cursor:not-allowed">Out of Stock</button>}
+        </div>
+
+        <button onclick="buyNow()" class="btn btn-gold" style="width:100%;font-size:16px;padding:12px 24px;margin-bottom:20px">⚡ Buy Now</button>
+
+        <!-- Wishlist + Share -->
+        <div style="display:flex;gap:10px;margin-bottom:24px">
+          <button id="wishlist-btn" onclick="toggleWishlist()" class="btn btn-outline btn-sm" style="gap:6px">🤍 Save to Wishlist</button>
+          <button onclick="shareProduct()" class="btn btn-outline btn-sm" style="gap:6px">↗ Share</button>
+        </div>
+
+        <!-- Anonymous / Surprise mode -->
+        <div style="background:var(--cream);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:24px">
+          <div style="font-weight:600;font-size:14px;color:var(--text);margin-bottom:8px">🎁 Gifting Options</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:6px">
+            <input type="checkbox" id="anonymous-mode" style="accent-color:var(--teal)"/>
+            Anonymous delivery — recipient won't know who sent it
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+            <input type="checkbox" id="surprise-mode" style="accent-color:var(--teal)"/>
+            Surprise mode — hide order details until delivered
+          </label>
+        </div>
+
+        <!-- SKU & Share -->
+        {p.sku && <div style="font-size:12px;color:var(--muted)">SKU: {p.sku}</div>}
+      </div>
+    </div>
+
+    <!-- Tabs: Description / Care / Reviews -->
+    <div style="margin-top:56px">
+      <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:32px" id="tab-bar">
+        {['Description','Care Guide','Reviews'].map((tab, i) => (
+          <button
+            class={`tab-btn${i === 0 ? ' active' : ''}`}
+            data-tab={i}
+            onclick="switchTab(this)"
+          >{tab}{tab === 'Reviews' ? ` (${displayReviews.length})` : ''}</button>
+        ))}
+      </div>
+
+      <!-- Description -->
+      <div id="tab-0" class="tab-panel">
+        {descParagraphs.length > 0
+          ? descParagraphs.map(para => <p style="color:var(--text);line-height:1.8;margin-bottom:16px">{para}</p>)
+          : <p style="color:var(--muted)">No description available.</p>
+        }
+        {p.flower_meaning && (
+          <div style="background:var(--cream);border-left:3px solid var(--gold);border-radius:0 12px 12px 0;padding:16px 20px;margin-top:20px">
+            <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold);margin-bottom:6px">Flower Meaning</div>
+            <p style="color:var(--text);font-style:italic;line-height:1.7">{p.flower_meaning}</p>
+          </div>
+        )}
+      </div>
+
+      <!-- Care Guide -->
+      <div id="tab-1" class="tab-panel" style="display:none">
+        {p.care_guide
+          ? (
+            <div style="background:var(--cream);border-radius:16px;padding:24px">
+              <div style="font-size:18px;margin-bottom:12px">🌿 Flower Care Tips</div>
+              <p style="color:var(--text);line-height:1.8">{p.care_guide}</p>
+            </div>
+          )
+          : <p style="color:var(--muted)">No care guide available.</p>
+        }
+      </div>
+
+      <!-- Reviews -->
+      <div id="tab-2" class="tab-panel" style="display:none">
+        <div style="display:flex;align-items:center;gap:24px;margin-bottom:32px;padding:24px;background:var(--cream);border-radius:16px">
+          <div style="text-align:center">
+            <div style="font-size:3rem;font-weight:700;color:var(--text)">{avgRating}</div>
+            <div style="display:flex;gap:2px;justify-content:center;margin:4px 0">
+              {[1,2,3,4,5].map(n => (
+                <span style={`font-size:20px;${n <= Math.round(Number(avgRating)) ? 'color:#F59E0B' : 'color:#D1D5DB'}`}>★</span>
+              ))}
+            </div>
+            <div style="font-size:13px;color:var(--muted)">{displayReviews.length} reviews</div>
+          </div>
+          <div style="flex:1">
+            {[5,4,3,2,1].map(star => {
+              const count = displayReviews.filter(r => r.rating === star).length;
+              const pct2 = displayReviews.length > 0 ? Math.round(count / displayReviews.length * 100) : 0;
+              return (
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <span style="font-size:12px;color:var(--muted);width:12px">{star}</span>
+                  <span style="color:#F59E0B;font-size:12px">★</span>
+                  <div style="flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+                    <div style={`height:100%;background:#F59E0B;width:${pct2}%`}></div>
+                  </div>
+                  <span style="font-size:12px;color:var(--muted);width:28px">{pct2}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+          {displayReviews.map(r => (
+            <div style="border:1px solid var(--border);border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div style="width:36px;height:36px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:14px">
+                    {(r.user_name || 'U').charAt(0)}
+                  </div>
+                  <div>
+                    <div style="font-weight:600;font-size:14px">{r.user_name || 'Customer'}</div>
+                    <div style="font-size:12px;color:var(--muted)">{new Date(r.created_at).toLocaleDateString('en-MV', { year:'numeric', month:'long', day:'numeric' })}</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:2px">
+                  {[1,2,3,4,5].map(n => (
+                    <span style={`font-size:14px;${n <= r.rating ? 'color:#F59E0B' : 'color:#D1D5DB'}`}>★</span>
+                  ))}
+                </div>
+              </div>
+              {r.title && <div style="font-weight:600;margin-bottom:6px">{r.title}</div>}
+              {r.body && <p style="color:var(--text);font-size:14px;line-height:1.7">{r.body}</p>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- Add-ons -->
+    {displayAddons.length > 0 && (
+      <div style="margin-top:56px">
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin-bottom:20px">Make it Extra Special</h2>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px">
+          {displayAddons.map(a => (
+            <label style="border:2px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:border-color 0.15s;display:flex;flex-direction:column;gap:8px" class="addon-card">
+              <input type="checkbox" class="addon-check" data-addon={a.id} data-name={a.name} data-price={a.price} style="display:none" onchange="updateAddonTotal()"/>
+              <div style="font-size:28px;text-align:center">{a.category === 'card' ? '💌' : a.category === 'packaging' ? '🎁' : a.category === 'food' ? '🍫' : a.category === 'decor' ? '🎈' : '🛍️'}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);text-align:center">{a.name}</div>
+              <div style="font-size:13px;color:var(--teal);font-weight:700;text-align:center">+{MVR(a.price)}</div>
+            </label>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Related products -->
+    {displayRelated.length > 0 && (
+      <div style="margin-top:56px">
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700;margin-bottom:20px">You May Also Like</h2>
+        <div class="grid-4">
+          {displayRelated.map(r => (
+            <a href={`/shop/${r.slug}`} class="product-card" style="text-decoration:none">
+              <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:64px">💐</div>
+              <div class="product-card-body">
+                <div class="product-card-category">{r.category_name || 'Bouquet'}</div>
+                <div class="product-card-name">{r.name}</div>
+                <span class="product-card-price">{MVR(r.price)}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+
+</BaseLayout>
+
+<style>
+.tab-btn {
+  padding: 12px 24px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+}
+.tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+.tab-btn:hover:not(.active) { color: var(--text); }
+
+.addon-card:has(.addon-check:checked) {
+  border-color: var(--teal);
+  background: var(--cream);
+}
+
+@media (max-width: 768px) {
+  .container > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<script>
+let qty = 1;
+const productId = document.querySelector('#add-to-cart')?.dataset?.product || location.pathname.split('/').pop();
+const productName = document.title.replace(' — Gifture', '');
+
+function changeQty(d: number) {
+  qty = Math.max(1, qty + d);
+  (document.getElementById('qty-display') as HTMLElement).textContent = String(qty);
+}
+
+function getSelectedAddons() {
+  const addons: {id:string;name:string;price:number}[] = [];
+  document.querySelectorAll<HTMLInputElement>('.addon-check:checked').forEach(el => {
+    addons.push({ id: el.dataset.addon!, name: el.dataset.name!, price: Number(el.dataset.price) });
+  });
+  return addons;
+}
+
+function addToCart() {
+  const cart: any[] = JSON.parse(localStorage.getItem('gft_cart') || '[]');
+  const addons = getSelectedAddons();
+  const existing = cart.find(i => i.id === productId && JSON.stringify(i.addons) === JSON.stringify(addons));
+  if (existing) existing.qty += qty;
+  else cart.push({ id: productId, name: productName, price: window.__productPrice || 0, qty, addons, variant_id: null });
+  localStorage.setItem('gft_cart', JSON.stringify(cart));
+  const total = cart.reduce((s: number, i: any) => s + i.qty, 0);
+  const badge = document.getElementById('cart-count');
+  if (badge) { badge.textContent = String(total); badge.style.display = 'flex'; }
+  const btn = document.getElementById('add-to-cart') as HTMLButtonElement;
+  if (btn) {
+    const orig = btn.textContent!;
+    btn.textContent = '✓ Added to Cart!';
+    btn.style.background = 'var(--teal)';
+    setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 1500);
+  }
+}
+
+function buyNow() {
+  addToCart();
+  location.href = '/checkout';
+}
+
+function toggleWishlist() {
+  const wishlist: string[] = JSON.parse(localStorage.getItem('gft_wishlist') || '[]');
+  const btn = document.getElementById('wishlist-btn') as HTMLButtonElement;
+  const idx = wishlist.indexOf(productId as string);
+  if (idx > -1) { wishlist.splice(idx, 1); btn.textContent = '🤍 Save to Wishlist'; }
+  else { wishlist.push(productId as string); btn.textContent = '❤️ Saved!'; }
+  localStorage.setItem('gft_wishlist', JSON.stringify(wishlist));
+}
+
+function shareProduct() {
+  if (navigator.share) navigator.share({ title: productName, url: location.href });
+  else { navigator.clipboard.writeText(location.href); alert('Link copied!'); }
+}
+
+function switchImage(url: string) {
+  const main = document.getElementById('main-image');
+  if (!main) return;
+  const img = main.querySelector('img') as HTMLImageElement;
+  if (img) img.src = url;
+}
+
+function switchTab(btn: HTMLButtonElement) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => (p as HTMLElement).style.display = 'none');
+  btn.classList.add('active');
+  const panel = document.getElementById(`tab-${btn.dataset.tab}`);
+  if (panel) panel.style.display = 'block';
+}
+
+function updateAddonTotal() {}
+
+// Restore wishlist state
+document.addEventListener('DOMContentLoaded', () => {
+  const wishlist: string[] = JSON.parse(localStorage.getItem('gft_wishlist') || '[]');
+  const btn = document.getElementById('wishlist-btn') as HTMLButtonElement;
+  if (btn && wishlist.includes(productId as string)) btn.textContent = '❤️ Saved!';
+  const cart: any[] = JSON.parse(localStorage.getItem('gft_cart') || '[]');
+  const total = cart.reduce((s: number, i: any) => s + i.qty, 0);
+  const badge = document.getElementById('cart-count');
+  if (badge && total > 0) { badge.textContent = String(total); badge.style.display = 'flex'; }
+});
+</script>

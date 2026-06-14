@@ -1,0 +1,111 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getOccasions, getProducts } from '../lib/db';
+
+const db = (Astro.locals as any).db as D1Database;
+
+let occasions: any[] = [];
+let featured: any[] = [];
+
+if (db) {
+  try {
+    [occasions, featured] = await Promise.all([
+      getOccasions(db),
+      getProducts(db, { featured: true, limit: 8 }),
+    ]);
+  } catch {}
+}
+
+const DEMO_OCCASIONS = [
+  { id:'birthday',    icon:'🎂', name:'Birthday',       color:'#EF4444', desc:'Make their day unforgettable with a stunning bouquet.' },
+  { id:'anniversary', icon:'💑', name:'Anniversary',    color:'#E11D48', desc:'Celebrate another beautiful year together.' },
+  { id:'valentines',  icon:'❤️', name:"Valentine's",   color:'#F43F5E', desc:'Say I love you with the most beautiful flowers.' },
+  { id:'mothers',     icon:'🌸', name:"Mother's Day",  color:'#EC4899', desc:'Show her how much she means to you.' },
+  { id:'wedding',     icon:'💍', name:'Wedding',        color:'#8B5CF6', desc:'Elegant arrangements for your special day.' },
+  { id:'graduation',  icon:'🎓', name:'Graduation',     color:'#0EA5E9', desc:'Congratulate the graduate in style.' },
+  { id:'newbaby',     icon:'👶', name:'New Baby',       color:'#06B6D4', desc:'Welcome the little one with gorgeous blooms.' },
+  { id:'congrats',    icon:'🎉', name:'Congratulations',color:'#F59E0B', desc:'Celebrate their achievement with flowers.' },
+  { id:'apology',     icon:'🥀', name:'Apology',        color:'#6B7280', desc:'Say sorry in the most heartfelt way.' },
+  { id:'corporate',   icon:'🏢', name:'Corporate',      color:'#1D4ED8', desc:'Professional arrangements for any office occasion.' },
+  { id:'sympathy',    icon:'🕊️', name:'Sympathy',      color:'#374151', desc:'Offer comfort with a meaningful arrangement.' },
+  { id:'getwell',     icon:'🏥', name:'Get Well',       color:'#10B981', desc:'Brighten someone\'s recovery with fresh flowers.' },
+  { id:'thankyou',    icon:'🙏', name:'Thank You',      color:'#7C3AED', desc:'Show your gratitude beautifully.' },
+  { id:'housewarming',icon:'🏠', name:'Housewarming',   color:'#D97706', desc:'Help them celebrate their new home.' },
+];
+
+const displayOccasions = occasions.length > 0 ? occasions : DEMO_OCCASIONS;
+const displayFeatured  = featured.length  > 0 ? featured  : [];
+
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+---
+
+<BaseLayout title="Shop by Occasion — Gifture" description="Find the perfect flowers for every occasion — birthdays, anniversaries, weddings, and more.">
+
+  <div style="background:var(--teal);padding:56px 0">
+    <div class="container" style="text-align:center">
+      <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold-light);margin-bottom:12px">Every Moment Matters</div>
+      <h1 style="font-family:var(--font-serif);font-size:2.8rem;font-weight:700;color:white;margin-bottom:12px">Shop by Occasion</h1>
+      <p style="color:rgba(255,255,255,0.65);font-size:16px;max-width:480px;margin:0 auto">From birthdays to weddings — we have the perfect bouquet for every special moment.</p>
+    </div>
+  </div>
+
+  <!-- Occasion grid -->
+  <section class="section" style="background:var(--cream)">
+    <div class="container">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px">
+        {displayOccasions.map((occ) => (
+          <a href={`/occasions/${occ.id}`} style="text-decoration:none">
+            <div style={`background:white;border:2px solid ${occ.color}22;border-radius:18px;padding:24px 20px;text-align:center;transition:all 0.2s;cursor:pointer`} class="occ-card">
+              <div style="font-size:42px;margin-bottom:12px">{occ.icon || '🌸'}</div>
+              <div style={`font-weight:700;font-size:15px;color:var(--black);margin-bottom:6px`}>{occ.name}</div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.5">{occ.desc || 'Shop beautiful arrangements'}</p>
+              <div style={`margin-top:14px;display:inline-block;font-size:12px;font-weight:700;color:${occ.color || 'var(--teal)'};background:${occ.color ? occ.color + '18' : 'var(--cream)'};padding:5px 14px;border-radius:999px`}>
+                Shop Now →
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Popular picks -->
+  {displayFeatured.length > 0 && (
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Popular for Any Occasion</h2>
+          <a href="/shop" class="btn btn-outline btn-sm">View All →</a>
+        </div>
+        <div class="grid-4">
+          {displayFeatured.map((p) => (
+            <a href={`/shop/${p.slug}`} class="product-card" style="text-decoration:none">
+              <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:64px">💐</div>
+              <div class="product-card-body">
+                <div class="product-card-category">{p.category_name || 'Bouquet'}</div>
+                <div class="product-card-name">{p.name}</div>
+                <span class="product-card-price">{MVR(p.price)}</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- CTA banner -->
+  <section class="section-sm" style="background:var(--black)">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
+      <div>
+        <h3 style="font-family:var(--font-serif);color:white;font-size:1.5rem;margin-bottom:6px">Not sure what to choose?</h3>
+        <p style="color:rgba(255,255,255,0.6)">Our AI bouquet builder suggests the perfect arrangement based on the occasion, budget, and preferences.</p>
+      </div>
+      <a href="/shop/ai-builder" class="btn btn-gold btn-lg" style="flex-shrink:0">✨ Try AI Builder</a>
+    </div>
+  </section>
+
+</BaseLayout>
+
+<style>
+.occ-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.08); }
+</style>

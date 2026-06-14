@@ -1,0 +1,201 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export const prerender = false;
+
+const user = (Astro.locals as any).user;
+const db = (Astro.locals as any).db as D1Database | undefined;
+
+if (!user) return Astro.redirect('/login?next=/review');
+
+const orderId = Astro.url.searchParams.get('order') || '';
+const productId = Astro.url.searchParams.get('product') || '';
+
+let order: any = null;
+let product: any = null;
+
+if (db && orderId) {
+  try {
+    order = await db.prepare(`SELECT * FROM orders WHERE id=? AND user_id=?`).bind(orderId, user.id).first();
+  } catch {}
+}
+
+if (db && productId) {
+  try {
+    product = await db.prepare(`SELECT p.*,c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id=c.id WHERE p.id=?`).bind(productId).first();
+  } catch {}
+}
+
+const DEMO_PRODUCT = { id:'demo', name:'Red Rose Bouquet', category_name:'Fresh Flowers', emoji:'🌹' };
+const displayProduct = product || (productId ? DEMO_PRODUCT : null);
+---
+
+<BaseLayout title="Write a Review — Gifture" description="Share your experience with Gifture flowers.">
+
+  <div style="background:var(--teal);padding:40px 0;text-align:center">
+    <div class="container">
+      <h1 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;color:white;margin-bottom:6px">Leave a Review</h1>
+      <p style="color:rgba(255,255,255,0.65);font-size:15px">Your feedback helps us improve and helps others choose the perfect bouquet.</p>
+    </div>
+  </div>
+
+  <div class="container" style="max-width:580px;padding:48px 16px">
+
+    {displayProduct && (
+      <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:16px 20px;display:flex;align-items:center;gap:16px;margin-bottom:28px">
+        <div style="font-size:40px">{(displayProduct as any).emoji || '🌹'}</div>
+        <div>
+          <div style="font-weight:700">{displayProduct.name}</div>
+          <div style="font-size:13px;color:var(--muted)">{displayProduct.category_name}</div>
+        </div>
+      </div>
+    )}
+
+    <div style="background:white;border:1px solid var(--border);border-radius:20px;padding:32px" id="review-form-card">
+      <form id="review-form" onsubmit="submitReview(event)" style="display:flex;flex-direction:column;gap:20px">
+
+        <!-- Star rating -->
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:10px">Overall Rating *</label>
+          <div style="display:flex;gap:6px" id="star-row">
+            {[1,2,3,4,5].map(n => (
+              <button
+                type="button"
+                class="star-btn"
+                data-star={n}
+                onclick={`setStar(${n})`}
+                style="font-size:40px;background:none;border:none;cursor:pointer;color:#D1D5DB;transition:color 0.1s"
+              >★</button>
+            ))}
+          </div>
+          <input type="hidden" id="rating-value" value="0"/>
+          <div id="star-label" style="font-size:13px;color:var(--muted);margin-top:6px;height:18px"></div>
+        </div>
+
+        <!-- Headline -->
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Review Title</label>
+          <input id="review-title" class="input" placeholder="Sum up your experience in a few words" style="margin:0"/>
+        </div>
+
+        <!-- Body -->
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Your Review *</label>
+          <textarea id="review-body" class="input" required placeholder="Tell us about the flowers, delivery, packaging, etc. Be as detailed as you like!" style="height:120px;resize:vertical;margin:0"></textarea>
+        </div>
+
+        <!-- Pros / Cons -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">What you liked</label>
+            <textarea id="review-pros" class="input" placeholder="Fresh flowers, quick delivery…" style="height:80px;resize:vertical;margin:0"></textarea>
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">What could improve</label>
+            <textarea id="review-cons" class="input" placeholder="Packaging, communication…" style="height:80px;resize:vertical;margin:0"></textarea>
+          </div>
+        </div>
+
+        <!-- Photo URL (optional) -->
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Add a Photo URL (optional)</label>
+          <input id="review-photo" class="input" type="url" placeholder="https://..." style="margin:0"/>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">Upload your photo to any image host and paste the link here.</div>
+        </div>
+
+        <!-- Reviewer display name -->
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Display Name</label>
+          <input id="review-name" class="input" value={user.name || ''} placeholder="How your name appears on the review" style="margin:0"/>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+            <input id="review-anon" type="checkbox" style="width:16px;height:16px;accent-color:var(--teal)"/>
+            <label for="review-anon" style="font-size:13px;color:var(--muted)">Post anonymously</label>
+          </div>
+        </div>
+
+        <div id="error-msg" style="display:none;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 14px;font-size:13px;color:#991B1B"></div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:14px;font-size:15px">Submit Review ✓</button>
+      </form>
+    </div>
+
+    <div id="review-success" style="display:none;background:white;border:1px solid var(--border);border-radius:20px;padding:48px;text-align:center">
+      <div style="font-size:56px;margin-bottom:14px">🌹</div>
+      <h2 style="font-weight:700;font-size:1.3rem;margin-bottom:8px">Thank you for your review!</h2>
+      <p style="color:var(--muted);max-width:340px;margin:0 auto 24px;line-height:1.7">Your feedback helps us grow and helps other customers make the right choice. We appreciate you taking the time.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a href="/shop" class="btn btn-primary">Continue Shopping</a>
+        <a href="/account" class="btn btn-outline">My Account</a>
+      </div>
+    </div>
+
+  </div>
+
+</BaseLayout>
+
+<style>
+.star-btn:hover ~ .star-btn { color: #D1D5DB !important; }
+</style>
+
+<script>
+let selectedRating = 0;
+const LABELS = ['','Terrible','Poor','Okay','Good','Excellent'];
+
+function setStar(n: number) {
+  selectedRating = n;
+  (document.getElementById('rating-value') as HTMLInputElement).value = String(n);
+  document.querySelectorAll<HTMLElement>('.star-btn').forEach(btn => {
+    const star = Number((btn as any).dataset.star);
+    btn.style.color = star <= n ? '#F59E0B' : '#D1D5DB';
+  });
+  (document.getElementById('star-label') as HTMLElement).textContent = LABELS[n];
+}
+
+async function submitReview(e: Event) {
+  e.preventDefault();
+  const errEl = document.getElementById('error-msg') as HTMLElement;
+  errEl.style.display = 'none';
+
+  if (selectedRating === 0) {
+    errEl.textContent = 'Please select a star rating.';
+    errEl.style.display = 'block';
+    return;
+  }
+  const body = (document.getElementById('review-body') as HTMLTextAreaElement).value.trim();
+  if (!body) {
+    errEl.textContent = 'Please write your review.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const anon = (document.getElementById('review-anon') as HTMLInputElement).checked;
+  const payload = {
+    rating: selectedRating,
+    title: (document.getElementById('review-title') as HTMLInputElement).value,
+    body,
+    pros: (document.getElementById('review-pros') as HTMLTextAreaElement).value,
+    cons: (document.getElementById('review-cons') as HTMLTextAreaElement).value,
+    photo_url: (document.getElementById('review-photo') as HTMLInputElement).value,
+    reviewer_name: anon ? 'Anonymous' : (document.getElementById('review-name') as HTMLInputElement).value,
+    anonymous: anon,
+    product_id: new URLSearchParams(location.search).get('product') || '',
+    order_id: new URLSearchParams(location.search).get('order') || '',
+  };
+
+  const btn = (e.target as HTMLFormElement).querySelector('button[type=submit]') as HTMLButtonElement;
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+
+  try {
+    await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch {}
+
+  (document.getElementById('review-form-card') as HTMLElement).style.display = 'none';
+  (document.getElementById('review-success') as HTMLElement).style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>

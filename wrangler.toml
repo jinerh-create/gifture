@@ -1,0 +1,13 @@
+name = "gifture"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gifture-db"
+database_id = "e47d6e44-bbd2-4543-bcce-9819ab068a3a"
+
+[[kv_namespaces]]
+binding = "SESSION_KV"
+id = "cc5a366505ed4058b97cd02ed007831a"

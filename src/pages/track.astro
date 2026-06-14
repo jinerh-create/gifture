@@ -1,0 +1,338 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const orderNum = Astro.url.searchParams.get('order') || '';
+const db = (Astro.locals as any).db as D1Database;
+const user = (Astro.locals as any).user;
+
+let order: any = null;
+let items: any[] = [];
+let history: any[] = [];
+
+if (orderNum && db) {
+  try {
+    order = await db.prepare(`
+      SELECT o.*, d.id as driver_id,
+        u2.name as driver_name, u2.phone as driver_phone, u2.avatar_url as driver_avatar,
+        d.vehicle_type, d.rating as driver_rating, d.current_lat, d.current_lng
+      FROM orders o
+      LEFT JOIN drivers d ON o.driver_id = d.id
+      LEFT JOIN users u2 ON d.user_id = u2.id
+      WHERE o.order_number = ?
+    `).bind(orderNum).first<any>();
+
+    if (order) {
+      const r1 = await db.prepare(`SELECT * FROM order_items WHERE order_id = ?`).bind(order.id).all<any>();
+      items = r1.results;
+      const r2 = await db.prepare(`SELECT * FROM order_status_history WHERE order_id = ? ORDER BY created_at ASC`).bind(order.id).all<any>();
+      history = r2.results;
+    }
+  } catch {}
+}
+
+// Demo order for display
+const DEMO_ORDER = {
+  order_number: 'GFT260614-DEMO',
+  status: 'out_for_delivery',
+  recipient_name: 'Mariyam Ali',
+  delivery_island: 'Malé',
+  delivery_address: 'H. Rosewater, Orchid Magu',
+  delivery_date: '2026-06-14',
+  delivery_time_slot: '2:00 PM – 5:00 PM',
+  subtotal: 299, delivery_fee: 30, discount: 0, total: 329,
+  payment_method: 'bml', payment_status: 'paid',
+  created_at: '2026-06-14T08:30:00Z',
+  driver_name: 'Hassan Faiz',
+  driver_phone: '+960 7123456',
+  driver_avatar: null,
+  vehicle_type: 'Motorcycle',
+  driver_rating: 4.9,
+  current_lat: 4.1755, current_lng: 73.5093,
+  greeting_message: 'Happy Birthday! 🌹',
+  surprise_mode: 0,
+};
+
+const DEMO_ITEMS = [
+  { name: 'Red Rose Bouquet', price: 299, quantity: 1 },
+];
+
+const DEMO_HISTORY = [
+  { status: 'pending',             note: 'Order placed successfully',        created_at: '2026-06-14T08:30:00Z' },
+  { status: 'confirmed',           note: 'Order confirmed by our team',       created_at: '2026-06-14T08:45:00Z' },
+  { status: 'preparing',           note: 'Florists are arranging your order', created_at: '2026-06-14T09:15:00Z' },
+  { status: 'out_for_delivery',    note: 'Driver has picked up your order',   created_at: '2026-06-14T14:05:00Z' },
+];
+
+const displayOrder  = order  || (orderNum ? null : DEMO_ORDER);
+const displayItems  = items.length  ? items  : DEMO_ITEMS;
+const displayHistory = history.length ? history : DEMO_HISTORY;
+
+const STATUS_STEPS = ['pending','confirmed','preparing','out_for_delivery','delivered'];
+const STATUS_LABELS: Record<string, string> = {
+  pending:           'Order Placed',
+  confirmed:         'Confirmed',
+  preparing:         'Preparing',
+  out_for_delivery:  'Out for Delivery',
+  delivered:         'Delivered',
+  cancelled:         'Cancelled',
+};
+const STATUS_ICONS: Record<string, string> = {
+  pending: '📋', confirmed: '✅', preparing: '🌹', out_for_delivery: '🛵', delivered: '🎉',
+};
+
+const currentStepIdx = displayOrder ? STATUS_STEPS.indexOf(displayOrder.status) : -1;
+const progressPct = currentStepIdx >= 0 ? Math.min(100, (currentStepIdx / (STATUS_STEPS.length - 1)) * 100) : 0;
+
+const computedSteps = STATUS_STEPS.map((step, i) => ({
+  step,
+  label: STATUS_LABELS[step],
+  icon: STATUS_ICONS[step],
+  done: i <= currentStepIdx,
+  active: i === currentStepIdx,
+}));
+
+const isCancelled = displayOrder?.status === 'cancelled';
+const isDelivered  = displayOrder?.status === 'delivered';
+const isOutForDel  = displayOrder?.status === 'out_for_delivery';
+const statusBg     = isDelivered ? '#F0FDF4' : isCancelled ? '#FEF2F2' : 'linear-gradient(135deg,var(--teal),#005555)';
+const statusBorder = isDelivered ? '#BBF7D0'  : isCancelled ? '#FCA5A5'  : 'transparent';
+const statusLight  = isDelivered || isCancelled;
+
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+
+function fmt(iso: string) {
+  return new Date(iso).toLocaleString('en-MV', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+---
+
+<BaseLayout title="Track Order — Gifture">
+
+  <div style="background:var(--teal);padding:40px 0 24px">
+    <div class="container">
+      <h1 style="font-family:var(--font-serif);color:white;font-size:2rem;font-weight:700;margin-bottom:8px">Track Your Order</h1>
+      <p style="color:rgba(255,255,255,0.65);margin-bottom:24px">Enter your order number to see live delivery status</p>
+      <form action="/track" method="get" style="display:flex;gap:8px;max-width:480px">
+        <input
+          name="order"
+          value={orderNum}
+          placeholder="e.g. GFT260614-ABCD"
+          class="input"
+          style="flex:1;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.25);color:white;margin:0"
+        />
+        <button type="submit" class="btn btn-gold">Track →</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:36px;padding-bottom:60px">
+
+    {orderNum && !displayOrder && (
+      <div style="text-align:center;padding:60px 20px">
+        <div style="font-size:56px;margin-bottom:16px">🔍</div>
+        <h2 style="font-family:var(--font-serif);font-size:1.5rem;margin-bottom:8px">Order not found</h2>
+        <p style="color:var(--muted)">We couldn't find order <strong>{orderNum}</strong>. Please check the number and try again.</p>
+      </div>
+    )}
+
+    {displayOrder && (
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start">
+
+        <!-- Left: status + map -->
+        <div>
+
+          <!-- Status header card -->
+          <div style={`border-radius:16px;padding:24px;margin-bottom:20px;background:${statusBg};border:1px solid ${statusBorder}`}>
+            <div style={`display:flex;align-items:center;gap:12px;${statusLight ? '' : 'color:white'}`}>
+              <span style="font-size:40px">{STATUS_ICONS[displayOrder.status] || '📦'}</span>
+              <div>
+                <div style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700">{STATUS_LABELS[displayOrder.status] || displayOrder.status}</div>
+                <div style={`font-size:14px;${statusLight ? 'color:var(--muted)' : 'color:rgba(255,255,255,0.75)'}`}>
+                  Order #{displayOrder.order_number}
+                </div>
+              </div>
+            </div>
+            {isOutForDel && (
+              <div style="margin-top:16px;padding:12px 16px;background:rgba(255,255,255,0.12);border-radius:10px;color:white;font-size:14px;display:flex;align-items:center;gap:8px">
+                ⏱ Estimated arrival: <strong>{displayOrder.delivery_time_slot}</strong>
+              </div>
+            )}
+          </div>
+
+          <!-- Progress bar -->
+          {!isCancelled && (
+            <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:20px">
+              <div style="display:flex;align-items:flex-start;gap:0;position:relative">
+                <div style="position:absolute;top:16px;left:16px;right:16px;height:2px;background:var(--border);z-index:0"></div>
+                <div style={`position:absolute;top:16px;left:16px;height:2px;background:var(--teal);z-index:1;width:${progressPct}%;transition:width 0.5s`}></div>
+                {computedSteps.map((s) => (
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:2">
+                    <div style={`width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid ${s.done ? 'var(--teal)' : 'var(--border)'};background:${s.active ? 'var(--teal)' : s.done ? '#E0F2FE' : 'white'};transition:all 0.3s`}>
+                      {s.active && s.icon}
+                      {s.done && !s.active && '✓'}
+                    </div>
+                    <div style={`font-size:11px;font-weight:${s.active ? '700' : '500'};color:${s.done ? 'var(--teal)' : 'var(--muted)'};text-align:center;line-height:1.3`}>
+                      {s.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <!-- Live map (if out for delivery) -->
+          {isOutForDel && (
+            <div style="background:white;border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:20px">
+              <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+                <div style="font-weight:700">🗺 Live Driver Location</div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--teal)">
+                  <span style="width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.5s infinite"></span>
+                  Live
+                </div>
+              </div>
+              <div id="track-map" style="height:240px;background:#e8f4ea;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px">
+                <div style="text-align:center">
+                  <div style="font-size:36px;margin-bottom:8px">🛵</div>
+                  <div>Driver is on the way</div>
+                  <div style="font-size:12px;margin-top:4px">{displayOrder.current_lat?.toFixed(4)}°N, {displayOrder.current_lng?.toFixed(4)}°E</div>
+                </div>
+              </div>
+              <div style="padding:14px 20px;display:flex;align-items:center;gap:12px">
+                <div style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">
+                  🛵
+                </div>
+                <div style="flex:1">
+                  <div style="font-weight:600;font-size:14px">{displayOrder.driver_name || 'Your Driver'}</div>
+                  <div style="font-size:12px;color:var(--muted)">{displayOrder.vehicle_type || 'Motorcycle'} · ⭐ {displayOrder.driver_rating || '5.0'}</div>
+                </div>
+                {displayOrder.driver_phone && (
+                  <a href={`tel:${displayOrder.driver_phone}`} class="btn btn-outline btn-sm" style="gap:6px">📞 Call</a>
+                )}
+              </div>
+            </div>
+          )}
+
+          <!-- Timeline history -->
+          <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px">
+            <div style="font-weight:700;font-size:15px;margin-bottom:20px">Order Timeline</div>
+            <div style="display:flex;flex-direction:column;gap:0">
+              {displayHistory.map((h, i) => (
+                <div style="display:flex;gap:16px">
+                  <div style="display:flex;flex-direction:column;align-items:center">
+                    <div style={`width:12px;height:12px;border-radius:50%;flex-shrink:0;margin-top:3px;background:${i === displayHistory.length - 1 ? 'var(--teal)' : 'var(--border)'}`}></div>
+                    {i < displayHistory.length - 1 && <div style="width:2px;flex:1;background:var(--border);margin:4px 0;min-height:24px"></div>}
+                  </div>
+                  <div style={`padding-bottom:${i < displayHistory.length - 1 ? '16px' : '0'}`}>
+                    <div style="font-weight:600;font-size:14px">{STATUS_LABELS[h.status] || h.status}</div>
+                    {h.note && <div style="font-size:13px;color:var(--muted);margin-top:2px">{h.note}</div>}
+                    <div style="font-size:12px;color:var(--muted);margin-top:4px">{fmt(h.created_at)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Order summary -->
+        <aside style="position:sticky;top:80px">
+
+          <!-- Delivery info -->
+          <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px">
+            <div style="font-weight:700;font-size:14px;margin-bottom:14px">📦 Delivery Info</div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+              <div style="display:flex;gap:8px">
+                <span style="color:var(--muted);width:72px;flex-shrink:0">Recipient</span>
+                <span style="font-weight:600">{displayOrder.recipient_name}</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <span style="color:var(--muted);width:72px;flex-shrink:0">Address</span>
+                <span style="font-weight:600">{displayOrder.delivery_address}, {displayOrder.delivery_island}</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <span style="color:var(--muted);width:72px;flex-shrink:0">Date</span>
+                <span style="font-weight:600">{displayOrder.delivery_date}</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <span style="color:var(--muted);width:72px;flex-shrink:0">Slot</span>
+                <span style="font-weight:600">{displayOrder.delivery_time_slot}</span>
+              </div>
+              {displayOrder.greeting_message && !displayOrder.surprise_mode && (
+                <div style="background:var(--cream);border-radius:8px;padding:10px 12px;font-style:italic;color:var(--text)">
+                  💌 "{displayOrder.greeting_message}"
+                </div>
+              )}
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:16px">
+            <div style="font-weight:700;font-size:14px;margin-bottom:14px">🛒 Items</div>
+            {displayItems.map(item => (
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+                <span>{item.name} × {item.quantity}</span>
+                <span style="font-weight:600">{MVR(item.price * item.quantity)}</span>
+              </div>
+            ))}
+            <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+                <span style="color:var(--muted)">Delivery</span>
+                <span>{MVR(displayOrder.delivery_fee)}</span>
+              </div>
+              {displayOrder.discount > 0 && (
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
+                  <span style="color:#059669">Discount</span>
+                  <span style="color:#059669">−{MVR(displayOrder.discount)}</span>
+                </div>
+              )}
+              <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px">
+                <span>Total</span>
+                <span style="color:var(--teal)">{MVR(displayOrder.total)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div style="display:flex;flex-direction:column;gap:8px">
+            {displayOrder.status === 'delivered' && (
+              <a href={`/review?order=${displayOrder.order_number}`} class="btn btn-primary" style="text-align:center">⭐ Leave a Review</a>
+            )}
+            <a href="https://wa.me/9603000000" target="_blank" class="btn btn-outline" style="text-align:center;gap:6px">
+              📱 WhatsApp Support
+            </a>
+            {user && <a href="/account" class="btn btn-ghost btn-sm" style="text-align:center">← My Orders</a>}
+          </div>
+        </aside>
+      </div>
+    )}
+
+    <!-- If no search yet, show demo + instructions -->
+    {!orderNum && (
+      <div style="max-width:600px;margin:0 auto;text-align:center;padding:20px 0">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px;text-align:left">
+          {[
+            { icon:'📧', title:'Check your email', desc:'Your order number was sent to your email after checkout.' },
+            { icon:'📱', title:'Check WhatsApp', desc:"We also send your order number via WhatsApp after placing." },
+            { icon:'👤', title:'Sign in to your account', desc:'All your orders are saved in your Gifture account.' },
+          ].map(tip => (
+            <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:16px">
+              <div style="font-size:28px;margin-bottom:8px">{tip.icon}</div>
+              <div style="font-weight:600;font-size:13px;margin-bottom:4px">{tip.title}</div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.6">{tip.desc}</p>
+            </div>
+          ))}
+        </div>
+        {!user && (
+          <div style="margin-top:24px">
+            <a href="/login" class="btn btn-primary">Sign In to View Orders</a>
+          </div>
+        )}
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@media (max-width:768px) {
+  .container > div[style*="grid-template-columns:1fr 340px"] { grid-template-columns:1fr!important; }
+}
+</style>

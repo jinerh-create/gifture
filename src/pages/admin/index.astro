@@ -1,0 +1,583 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const user = (Astro.locals as any).user;
+const db = (Astro.locals as any).db as D1Database | undefined;
+
+if (!user || user.role !== 'admin') {
+  return Astro.redirect('/login?next=/admin');
+}
+
+const tab = Astro.url.searchParams.get('tab') || 'dashboard';
+
+// --- Stats ---
+let stats = { orders: 0, revenue: 0, users: 0, products: 0, pending: 0, delivered: 0 };
+let recentOrders: any[] = [];
+let allProducts: any[] = [];
+let allUsers: any[] = [];
+let allDrivers: any[] = [];
+let allWeddingQuotes: any[] = [];
+
+if (db) {
+  try {
+    const [orderRow, revenueRow, userRow, productRow, pendingRow, deliveredRow] = await Promise.all([
+      db.prepare(`SELECT COUNT(*) as c FROM orders`).first<{c:number}>(),
+      db.prepare(`SELECT COALESCE(SUM(total),0) as r FROM orders WHERE status!='cancelled'`).first<{r:number}>(),
+      db.prepare(`SELECT COUNT(*) as c FROM users`).first<{c:number}>(),
+      db.prepare(`SELECT COUNT(*) as c FROM products`).first<{c:number}>(),
+      db.prepare(`SELECT COUNT(*) as c FROM orders WHERE status='pending'`).first<{c:number}>(),
+      db.prepare(`SELECT COUNT(*) as c FROM orders WHERE status='delivered'`).first<{c:number}>(),
+    ]);
+    stats = {
+      orders: orderRow?.c || 0,
+      revenue: revenueRow?.r || 0,
+      users: userRow?.c || 0,
+      products: productRow?.c || 0,
+      pending: pendingRow?.c || 0,
+      delivered: deliveredRow?.c || 0,
+    };
+  } catch {}
+
+  try {
+    const res = await db.prepare(`SELECT o.*, u.name as customer_name FROM orders o LEFT JOIN users u ON o.user_id=u.id ORDER BY o.created_at DESC LIMIT 50`).all();
+    recentOrders = res.results as any[];
+  } catch {}
+
+  if (tab === 'products') {
+    try {
+      const res = await db.prepare(`SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id=c.id ORDER BY p.created_at DESC LIMIT 100`).all();
+      allProducts = res.results as any[];
+    } catch {}
+  }
+
+  if (tab === 'users') {
+    try {
+      const res = await db.prepare(`SELECT id, name, email, phone, role, points, created_at FROM users ORDER BY created_at DESC LIMIT 100`).all();
+      allUsers = res.results as any[];
+    } catch {}
+  }
+
+  if (tab === 'drivers') {
+    try {
+      const res = await db.prepare(`SELECT * FROM drivers ORDER BY created_at DESC`).all();
+      allDrivers = res.results as any[];
+    } catch {}
+  }
+
+  if (tab === 'wedding') {
+    try {
+      const res = await db.prepare(`SELECT * FROM wedding_quotes ORDER BY created_at DESC LIMIT 50`).all();
+      allWeddingQuotes = res.results as any[];
+    } catch {}
+  }
+}
+
+const DEMO_ORDERS = [
+  { id:'ORD-001', order_number:'GFT-20250001', customer_name:'Aishath Yoosuf', total:549, status:'delivered', delivery_island:'Malé', created_at:'2025-03-01T10:00:00Z' },
+  { id:'ORD-002', order_number:'GFT-20250002', customer_name:'Mohamed Ibrahim', total:299, status:'pending', delivery_island:'Hulhumalé', created_at:'2025-03-02T11:30:00Z' },
+  { id:'ORD-003', order_number:'GFT-20250003', customer_name:'Fathimath Nasha', total:899, status:'preparing', delivery_island:'Malé', created_at:'2025-03-02T14:00:00Z' },
+  { id:'ORD-004', order_number:'GFT-20250004', customer_name:'Ali Rasheed', total:349, status:'out_for_delivery', delivery_island:'Vilimalé', created_at:'2025-03-03T09:00:00Z' },
+  { id:'ORD-005', order_number:'GFT-20250005', customer_name:'Hawwa Muna', total:749, status:'cancelled', delivery_island:'Malé', created_at:'2025-03-03T15:00:00Z' },
+];
+
+const displayOrders = recentOrders.length > 0 ? recentOrders : DEMO_ORDERS;
+
+const STATUS_COLOR: Record<string, string> = {
+  pending: '#F59E0B', confirmed: '#3B82F6', preparing: '#8B5CF6',
+  out_for_delivery: '#0EA5E9', delivered: '#10B981', cancelled: '#EF4444',
+};
+
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+const dt = (s: string) => s ? new Date(s).toLocaleDateString('en-MV',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+
+const tabs = [
+  { id:'dashboard', label:'Dashboard', icon:'📊' },
+  { id:'orders',    label:'Orders',    icon:'📦' },
+  { id:'products',  label:'Products',  icon:'🌹' },
+  { id:'users',     label:'Users',     icon:'👥' },
+  { id:'drivers',   label:'Drivers',   icon:'🚚' },
+  { id:'wedding',   label:'Wedding Quotes', icon:'💍' },
+  { id:'settings',  label:'Settings',  icon:'⚙️' },
+];
+---
+
+<BaseLayout title="Admin Dashboard — Gifture" description="Gifture admin panel">
+
+  <div style="display:flex;min-height:100vh">
+
+    <!-- Sidebar -->
+    <aside style="width:220px;background:var(--teal);flex-shrink:0;padding:24px 0">
+      <div style="padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,0.1)">
+        <div style="font-family:var(--font-serif);font-size:1.3rem;font-weight:700;color:white">🌹 Gifture</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px">Admin Panel</div>
+      </div>
+      <nav style="padding:12px 0">
+        {tabs.map(t => (
+          <a
+            href={`/admin?tab=${t.id}`}
+            style={`display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:14px;font-weight:${tab===t.id?'700':'400'};color:${tab===t.id?'white':'rgba(255,255,255,0.6)'};background:${tab===t.id?'rgba(255,255,255,0.12)':'transparent'};text-decoration:none;border-left:3px solid ${tab===t.id?'var(--gold)':'transparent'};transition:all 0.15s`}
+          >
+            <span>{t.icon}</span>
+            <span>{t.label}</span>
+          </a>
+        ))}
+      </nav>
+      <div style="padding:20px;border-top:1px solid rgba(255,255,255,0.1);margin-top:auto">
+        <form method="POST" action="/api/auth/logout">
+          <button type="submit" style="width:100%;padding:10px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:white;font-size:13px;cursor:pointer">
+            Sign Out
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main style="flex:1;overflow:auto;background:var(--cream)">
+
+      <!-- Top bar -->
+      <div style="background:white;border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px">
+        <h1 style="font-size:18px;font-weight:700">{tabs.find(t=>t.id===tab)?.label || 'Dashboard'}</h1>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:13px;color:var(--muted)">Admin: {user.name || user.email}</span>
+          <a href="/" target="_blank" style="font-size:12px;color:var(--teal)">↗ View Site</a>
+        </div>
+      </div>
+
+      <div style="padding:28px">
+
+        <!-- DASHBOARD TAB -->
+        {tab === 'dashboard' && (
+          <div>
+            <!-- KPI cards -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px">
+              {[
+                { label:'Total Orders',    value: String(stats.orders),          icon:'📦', color:'#3B82F6' },
+                { label:'Revenue (MVR)',   value: MVR(stats.revenue),            icon:'💰', color:'#10B981' },
+                { label:'Customers',       value: String(stats.users),           icon:'👥', color:'#8B5CF6' },
+                { label:'Products',        value: String(stats.products),        icon:'🌹', color:'#F59E0B' },
+                { label:'Pending Orders',  value: String(stats.pending),         icon:'⏳', color:'#EF4444' },
+                { label:'Delivered',       value: String(stats.delivered),       icon:'✅', color:'#0EA5E9' },
+              ].map(k => (
+                <div style="background:white;border-radius:14px;padding:20px 24px;border:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                    <span style="font-size:13px;color:var(--muted)">{k.label}</span>
+                    <span style="font-size:22px">{k.icon}</span>
+                  </div>
+                  <div style={`font-family:var(--font-serif);font-size:1.8rem;font-weight:700;color:${k.color}`}>{k.value}</div>
+                </div>
+              ))}
+            </div>
+
+            <!-- Recent orders table -->
+            <div style="background:white;border-radius:14px;border:1px solid var(--border)">
+              <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+                <span style="font-weight:700">Recent Orders</span>
+                <a href="?tab=orders" style="font-size:13px;color:var(--teal)">View all →</a>
+              </div>
+              <div style="overflow-x:auto">
+                <table style="width:100%;border-collapse:collapse;font-size:13px">
+                  <thead>
+                    <tr style="background:var(--cream)">
+                      {['Order','Customer','Amount','Status','Island','Date'].map(h => (
+                        <th style="padding:10px 16px;text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {displayOrders.slice(0, 10).map(o => (
+                      <tr style="border-top:1px solid var(--border)">
+                        <td style="padding:12px 16px;font-weight:600;color:var(--teal)">{o.order_number}</td>
+                        <td style="padding:12px 16px">{o.customer_name || 'Guest'}</td>
+                        <td style="padding:12px 16px;font-weight:600">{MVR(o.total)}</td>
+                        <td style="padding:12px 16px">
+                          <span style={`display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${STATUS_COLOR[o.status] || '#9CA3AF'}22;color:${STATUS_COLOR[o.status] || '#9CA3AF'}`}>
+                            {o.status}
+                          </span>
+                        </td>
+                        <td style="padding:12px 16px">{o.delivery_island}</td>
+                        <td style="padding:12px 16px;color:var(--muted)">{dt(o.created_at)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <!-- ORDERS TAB -->
+        {tab === 'orders' && (
+          <div>
+            <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+              <input id="order-search" class="input" placeholder="Search order # or customer…" oninput="filterOrders()" style="max-width:280px;margin:0"/>
+              <select id="order-status-filter" class="input" onchange="filterOrders()" style="max-width:180px;margin:0">
+                <option value="">All statuses</option>
+                {['pending','confirmed','preparing','out_for_delivery','delivered','cancelled'].map(s => (
+                  <option value={s}>{s.replace(/_/g,' ')}</option>
+                ))}
+              </select>
+              <button class="btn btn-primary btn-sm" onclick="exportOrders()">⬇ Export CSV</button>
+            </div>
+            <div style="background:white;border-radius:14px;border:1px solid var(--border);overflow:hidden">
+              <div style="overflow-x:auto">
+                <table id="orders-table" style="width:100%;border-collapse:collapse;font-size:13px">
+                  <thead>
+                    <tr style="background:var(--cream)">
+                      {['Order #','Customer','Amount','Status','Island','Date','Actions'].map(h => (
+                        <th style="padding:10px 16px;text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody id="orders-tbody">
+                    {displayOrders.map(o => (
+                      <tr class="order-row" data-status={o.status} data-text={`${o.order_number} ${o.customer_name || ''}`.toLowerCase()} style="border-top:1px solid var(--border)">
+                        <td style="padding:12px 16px;font-weight:600;color:var(--teal)">{o.order_number}</td>
+                        <td style="padding:12px 16px">{o.customer_name || 'Guest'}</td>
+                        <td style="padding:12px 16px;font-weight:600">{MVR(o.total)}</td>
+                        <td style="padding:12px 16px">
+                          <select onchange={`updateOrderStatus('${o.id}',this.value)`} style={`border:1px solid ${STATUS_COLOR[o.status]||'#9CA3AF'};background:${STATUS_COLOR[o.status]||'#9CA3AF'}11;color:${STATUS_COLOR[o.status]||'#9CA3AF'};border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer`}>
+                            {['pending','confirmed','preparing','out_for_delivery','delivered','cancelled'].map(s => (
+                              <option value={s} selected={o.status === s}>{s.replace(/_/g,' ')}</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td style="padding:12px 16px">{o.delivery_island}</td>
+                        <td style="padding:12px 16px;color:var(--muted)">{dt(o.created_at)}</td>
+                        <td style="padding:12px 16px">
+                          <button onclick={`viewOrder('${o.id}')`} style="border:none;background:none;color:var(--teal);font-size:13px;cursor:pointer;font-weight:600">View</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <!-- PRODUCTS TAB -->
+        {tab === 'products' && (
+          <div>
+            <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+              <input class="input" placeholder="Search products…" style="max-width:280px;margin:0" id="prod-search" oninput="filterProducts()"/>
+              <button class="btn btn-primary btn-sm" onclick="showAddProduct()">+ Add Product</button>
+            </div>
+            {allProducts.length === 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:48px;text-align:center;color:var(--muted)">
+                <div style="font-size:48px;margin-bottom:12px">🌹</div>
+                <p>No products yet. Connect the D1 database to see products here.</p>
+                <p style="font-size:13px;margin-top:8px">Or seed sample data from the Settings tab.</p>
+              </div>
+            )}
+            {allProducts.length > 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);overflow:hidden">
+                <table id="products-table" style="width:100%;border-collapse:collapse;font-size:13px">
+                  <thead>
+                    <tr style="background:var(--cream)">
+                      {['Product','Category','Price','Stock','Status','Actions'].map(h => (
+                        <th style="padding:10px 16px;text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allProducts.map((p: any) => (
+                      <tr style="border-top:1px solid var(--border)">
+                        <td style="padding:12px 16px">
+                          <div style="font-weight:600">{p.name}</div>
+                          <div style="font-size:11px;color:var(--muted)">{p.slug}</div>
+                        </td>
+                        <td style="padding:12px 16px;color:var(--muted)">{p.category_name || '—'}</td>
+                        <td style="padding:12px 16px;font-weight:600">{MVR(p.price)}</td>
+                        <td style="padding:12px 16px">
+                          <span style={`font-weight:700;color:${p.stock <= 0 ? '#EF4444' : p.stock <= 5 ? '#F59E0B' : '#10B981'}`}>{p.stock}</span>
+                        </td>
+                        <td style="padding:12px 16px">
+                          <span style={`font-size:11px;font-weight:700;color:${p.active ? '#10B981' : '#9CA3AF'}`}>{p.active ? 'Active' : 'Hidden'}</span>
+                        </td>
+                        <td style="padding:12px 16px;display:flex;gap:6px">
+                          <button onclick={`editProduct('${p.id}')`} style="border:1px solid var(--border);background:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">Edit</button>
+                          <button onclick={`toggleProduct('${p.id}',${p.active})`} style="border:1px solid var(--border);background:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">{p.active ? 'Hide' : 'Show'}</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        <!-- USERS TAB -->
+        {tab === 'users' && (
+          <div>
+            {allUsers.length === 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:48px;text-align:center;color:var(--muted)">
+                <div style="font-size:48px;margin-bottom:12px">👥</div>
+                <p>No users yet. Connect the D1 database to see users here.</p>
+              </div>
+            )}
+            {allUsers.length > 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);overflow:hidden">
+                <table style="width:100%;border-collapse:collapse;font-size:13px">
+                  <thead>
+                    <tr style="background:var(--cream)">
+                      {['Name','Email','Phone','Role','Petals','Joined','Actions'].map(h => (
+                        <th style="padding:10px 16px;text-align:left;font-weight:600;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:0.05em">{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allUsers.map((u: any) => (
+                      <tr style="border-top:1px solid var(--border)">
+                        <td style="padding:12px 16px;font-weight:600">{u.name}</td>
+                        <td style="padding:12px 16px;color:var(--muted)">{u.email}</td>
+                        <td style="padding:12px 16px;color:var(--muted)">{u.phone || '—'}</td>
+                        <td style="padding:12px 16px">
+                          <span style={`font-size:11px;font-weight:700;color:${u.role==='admin'?'#7C3AED':'#374151'}`}>{u.role || 'customer'}</span>
+                        </td>
+                        <td style="padding:12px 16px;font-weight:600;color:var(--teal)">{u.points || 0} 🌸</td>
+                        <td style="padding:12px 16px;color:var(--muted)">{dt(u.created_at)}</td>
+                        <td style="padding:12px 16px">
+                          <button onclick={`makeAdmin('${u.id}',${JSON.stringify(u.role)})`} style="border:1px solid var(--border);background:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">
+                            {u.role === 'admin' ? 'Remove Admin' : 'Make Admin'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        <!-- DRIVERS TAB -->
+        {tab === 'drivers' && (
+          <div>
+            <div style="display:flex;gap:12px;margin-bottom:20px">
+              <button class="btn btn-primary btn-sm" onclick="showAddDriver()">+ Add Driver</button>
+            </div>
+            {allDrivers.length === 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:48px;text-align:center;color:var(--muted)">
+                <div style="font-size:48px;margin-bottom:12px">🚚</div>
+                <p>No drivers registered yet.</p>
+              </div>
+            )}
+            {allDrivers.length > 0 && (
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px">
+                {allDrivers.map((d: any) => (
+                  <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:20px">
+                    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+                      <div style="width:44px;height:44px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:22px">🚚</div>
+                      <div>
+                        <div style="font-weight:700">{d.name}</div>
+                        <div style="font-size:12px;color:var(--muted)">{d.phone}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;justify-content:space-between">
+                      <span style={`font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:${d.status==='available'?'#DCFCE7':'#FEF2F2'};color:${d.status==='available'?'#16A34A':'#DC2626'}`}>{d.status || 'offline'}</span>
+                      <button onclick={`editDriver('${d.id}')`} style="border:1px solid var(--border);background:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer">Edit</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <!-- WEDDING QUOTES TAB -->
+        {tab === 'wedding' && (
+          <div>
+            {allWeddingQuotes.length === 0 && (
+              <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:48px;text-align:center;color:var(--muted)">
+                <div style="font-size:48px;margin-bottom:12px">💍</div>
+                <p>No wedding quote requests yet. They will appear here when submitted via <a href="/wedding" style="color:var(--teal)">/wedding</a>.</p>
+              </div>
+            )}
+            {allWeddingQuotes.length > 0 && (
+              <div style="display:flex;flex-direction:column;gap:16px">
+                {allWeddingQuotes.map((q: any) => (
+                  <div style="background:white;border-radius:14px;border:1px solid var(--border);padding:20px">
+                    <div style="display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:12px">
+                      <div>
+                        <div style="font-weight:700;font-size:16px">{q.name}</div>
+                        <div style="font-size:13px;color:var(--muted)">{q.phone} {q.email && `· ${q.email}`}</div>
+                        <div style="font-size:13px;margin-top:6px">
+                          <strong>Date:</strong> {dt(q.wedding_date)} &nbsp;·&nbsp;
+                          <strong>Guests:</strong> {q.guests} &nbsp;·&nbsp;
+                          <strong>Island:</strong> {q.island}
+                        </div>
+                        {q.package && <div style="font-size:13px"><strong>Package:</strong> {q.package}</div>}
+                        {q.budget && <div style="font-size:13px"><strong>Budget:</strong> MVR {q.budget}</div>}
+                        {q.message && <div style="font-size:13px;color:var(--muted);margin-top:6px;font-style:italic">"{q.message}"</div>}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                        <span style={`font-size:11px;font-weight:700;padding:4px 12px;border-radius:999px;background:${q.status==='new'?'#EFF6FF':'#F0FDF4'};color:${q.status==='new'?'#3B82F6':'#16A34A'}`}>{q.status || 'new'}</span>
+                        <div style="font-size:11px;color:var(--muted)">{dt(q.created_at)}</div>
+                        {q.whatsapp_preferred && <div style="font-size:11px;color:#25D366;font-weight:600">📱 WhatsApp preferred</div>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <!-- SETTINGS TAB -->
+        {tab === 'settings' && (
+          <div style="max-width:600px">
+            <div style="background:white;border-radius:14px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px">
+              <div style="padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700">Database</div>
+              <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div>
+                    <div style="font-weight:600;font-size:14px">D1 Status</div>
+                    <div style="font-size:13px;color:var(--muted)">{db ? 'Connected' : 'Not connected (demo mode)'}</div>
+                  </div>
+                  <span style={`font-size:12px;font-weight:700;padding:4px 12px;border-radius:999px;background:${db?'#DCFCE7':'#FEF3C7'};color:${db?'#16A34A':'#D97706'}`}>{db ? '✓ Live' : '⚠ Demo'}</span>
+                </div>
+                <button class="btn btn-sm" onclick="seedDemoData()" style="width:fit-content">Seed Demo Data</button>
+              </div>
+            </div>
+            <div style="background:white;border-radius:14px;border:1px solid var(--border);overflow:hidden">
+              <div style="padding:16px 20px;border-bottom:1px solid var(--border);font-weight:700">Store Settings</div>
+              <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+                {[
+                  {k:'store_name', label:'Store Name', val:'Gifture'},
+                  {k:'delivery_fee', label:'Delivery Fee (MVR)', val:'30'},
+                  {k:'free_delivery_min', label:'Free delivery above (MVR)', val:'500'},
+                  {k:'contact_phone', label:'Contact Phone', val:'+960 300 0000'},
+                  {k:'contact_whatsapp', label:'WhatsApp Number', val:'+960 300 0000'},
+                ].map(s => (
+                  <div>
+                    <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">{s.label}</label>
+                    <input class="input" value={s.val} data-key={s.k} style="margin:0"/>
+                  </div>
+                ))}
+                <button class="btn btn-primary btn-sm" onclick="saveSettings()" style="width:fit-content">Save Settings</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </main>
+  </div>
+
+</BaseLayout>
+
+<style>
+body { overflow: hidden; }
+main { height: calc(100vh - 0px); }
+</style>
+
+<script>
+function filterOrders() {
+  const q = (document.getElementById('order-search') as HTMLInputElement)?.value.toLowerCase() || '';
+  const s = (document.getElementById('order-status-filter') as HTMLSelectElement)?.value || '';
+  document.querySelectorAll<HTMLElement>('.order-row').forEach(row => {
+    const text = row.dataset.text || '';
+    const status = row.dataset.status || '';
+    const show = text.includes(q) && (!s || status === s);
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+function filterProducts() {
+  const q = (document.getElementById('prod-search') as HTMLInputElement)?.value.toLowerCase() || '';
+  document.querySelectorAll<HTMLElement>('#products-table tbody tr').forEach(row => {
+    row.style.display = row.textContent?.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+async function updateOrderStatus(id: string, status: string) {
+  await fetch(`/api/orders/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  });
+}
+
+function viewOrder(id: string) {
+  window.location.href = `/admin/orders/${id}`;
+}
+
+function showAddProduct() {
+  alert('Add product form — coming soon. You can also add products via the API or database console.');
+}
+
+function editProduct(id: string) {
+  alert(`Edit product ${id} — use the API: PATCH /api/products/${id}`);
+}
+
+async function toggleProduct(id: string, active: number) {
+  await fetch(`/api/products/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ active: active ? 0 : 1 }),
+  });
+  location.reload();
+}
+
+async function makeAdmin(id: string, role: string) {
+  const newRole = role === 'admin' ? 'customer' : 'admin';
+  if (!confirm(`Change role to ${newRole}?`)) return;
+  await fetch(`/api/users/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: newRole }),
+  });
+  location.reload();
+}
+
+function showAddDriver() {
+  const name = prompt('Driver name:');
+  if (!name) return;
+  const phone = prompt('Driver phone:');
+  if (!phone) return;
+  fetch('/api/drivers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, phone, status: 'available' }),
+  }).then(() => location.reload());
+}
+
+function editDriver(id: string) {
+  const status = prompt('New status (available / busy / offline):', 'available');
+  if (!status) return;
+  fetch(`/api/drivers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  }).then(() => location.reload());
+}
+
+function exportOrders() {
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('.order-row')).filter(r => r.style.display !== 'none');
+  const csv = ['Order,Customer,Amount,Status,Island,Date',
+    ...rows.map(r => Array.from(r.querySelectorAll('td')).slice(0,6).map(td => `"${td.textContent?.trim()}"`).join(','))
+  ].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'gifture-orders.csv';
+  a.click();
+}
+
+function seedDemoData() {
+  if (!confirm('This will insert sample products, categories, and occasions into the database. Continue?')) return;
+  fetch('/api/admin/seed', { method: 'POST' }).then(r => r.json()).then(d => {
+    alert(d.message || 'Seeded!');
+    location.reload();
+  });
+}
+
+function saveSettings() {
+  const settings: Record<string, string> = {};
+  document.querySelectorAll<HTMLInputElement>('input[data-key]').forEach(el => {
+    settings[el.dataset.key!] = el.value;
+  });
+  fetch('/api/admin/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings) })
+    .then(() => alert('Settings saved!'));
+}
+</script>

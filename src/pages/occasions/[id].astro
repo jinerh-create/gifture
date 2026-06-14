@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProducts, getOccasions } from '../../lib/db';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+const db = (Astro.locals as any).db as D1Database;
+
+const OCCASION_META: Record<string, { name: string; icon: string; color: string; banner: string; desc: string }> = {
+  birthday:    { name:'Birthday',        icon:'🎂', color:'#EF4444', banner:'Make their birthday unforgettable', desc:'From classic red roses to cheerful sunflowers, find the perfect birthday bouquet.' },
+  anniversary: { name:'Anniversary',     icon:'💑', color:'#E11D48', banner:'Celebrate your love',              desc:'Luxurious arrangements to mark another beautiful year together.' },
+  valentines:  { name:"Valentine's Day", icon:'❤️', color:'#F43F5E', banner:'Say I Love You',                  desc:'Express your deepest feelings with our most romantic bouquets.' },
+  mothers:     { name:"Mother's Day",    icon:'🌸', color:'#EC4899', banner:'For the most special woman',      desc:'Honour her with flowers as beautiful as the love she gives.' },
+  wedding:     { name:'Wedding',         icon:'💍', color:'#8B5CF6', banner:'Your perfect wedding flowers',    desc:'Elegant bridal bouquets and arrangements for your special day.' },
+  graduation:  { name:'Graduation',      icon:'🎓', color:'#0EA5E9', banner:'Congratulate the graduate',       desc:'Celebrate their achievement with a stunning graduation bouquet.' },
+  newbaby:     { name:'New Baby',        icon:'👶', color:'#06B6D4', banner:'Welcome the little one',          desc:'Soft, delicate arrangements to celebrate a new arrival.' },
+  congrats:    { name:'Congratulations', icon:'🎉', color:'#F59E0B', banner:'Celebrate their success',         desc:'Bright and cheerful bouquets for any achievement.' },
+  apology:     { name:'Apology',         icon:'🥀', color:'#6B7280', banner:'Say sorry, beautifully',          desc:'Let flowers express what words sometimes cannot.' },
+  corporate:   { name:'Corporate',       icon:'🏢', color:'#1D4ED8', banner:'Professional floral solutions',   desc:'Elegant arrangements for offices, events, and corporate gifting.' },
+  sympathy:    { name:'Sympathy',        icon:'🕊️', color:'#374151', banner:'Offer comfort and care',         desc:'Thoughtful arrangements to offer comfort during difficult times.' },
+  getwell:     { name:'Get Well',        icon:'🏥', color:'#10B981', banner:'Brighten their recovery',         desc:'Cheerful, uplifting flowers to help someone feel better soon.' },
+  thankyou:    { name:'Thank You',       icon:'🙏', color:'#7C3AED', banner:'Show your gratitude',             desc:'Beautiful bouquets to say thank you in the most meaningful way.' },
+  housewarming:{ name:'Housewarming',    icon:'🏠', color:'#D97706', banner:'Celebrate their new home',        desc:'Warm, welcoming arrangements for a new chapter.' },
+};
+
+const meta = OCCASION_META[id || ''] || { name: id || 'Occasion', icon:'🌸', color:'var(--teal)', banner:'Shop by Occasion', desc:'Find the perfect flowers.' };
+
+let products: any[] = [];
+if (db) {
+  try { products = await getProducts(db, { limit: 20 }); } catch {}
+}
+
+const DEMO = [
+  { slug:'red-rose-bouquet',   name:'Red Rose Bouquet',     price:299, compare_price:399, category_name:'Fresh Flowers', emoji:'🌹', is_bestseller:1 },
+  { slug:'pink-lily-bundle',   name:'Pink Lily Bundle',      price:249, compare_price:null, category_name:'Fresh Flowers', emoji:'🌸', is_bestseller:0 },
+  { slug:'luxury-gift-box',    name:'Luxury Gift Box',       price:549, compare_price:699, category_name:'Gift Sets',     emoji:'🎁', is_bestseller:1 },
+  { slug:'mixed-orchid-set',   name:'Mixed Orchid Set',      price:399, compare_price:null, category_name:'Arrangements', emoji:'🌺', is_bestseller:0 },
+  { slug:'white-tulip-dream',  name:'White Tulip Dream',     price:329, compare_price:null, category_name:'Fresh Flowers', emoji:'🌷', is_bestseller:0 },
+  { slug:'choco-roses',        name:'Choco & Roses',         price:449, compare_price:null, category_name:'Gift Sets',     emoji:'🍫', is_bestseller:0 },
+];
+
+const displayProducts = products.length > 0 ? products : DEMO;
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+---
+
+<BaseLayout title={`${meta.name} Flowers — Gifture`} description={meta.desc}>
+
+  <!-- Banner -->
+  <div style={`background:${meta.color};padding:56px 0`}>
+    <div class="container" style="text-align:center">
+      <div style="font-size:60px;margin-bottom:12px">{meta.icon}</div>
+      <h1 style="font-family:var(--font-serif);font-size:2.4rem;font-weight:700;color:white;margin-bottom:8px">{meta.banner}</h1>
+      <p style="color:rgba(255,255,255,0.75);font-size:15px;max-width:480px;margin:0 auto">{meta.desc}</p>
+    </div>
+  </div>
+
+  <!-- Breadcrumb -->
+  <div style="background:var(--cream-dark);border-bottom:1px solid var(--border);padding:12px 0">
+    <div class="container" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+      <a href="/" style="color:var(--muted);text-decoration:none">Home</a>
+      <span>›</span>
+      <a href="/occasions" style="color:var(--muted);text-decoration:none">Occasions</a>
+      <span>›</span>
+      <span style="color:var(--text)">{meta.name}</span>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+        <div>
+          <h2 style="font-family:var(--font-serif);font-size:1.5rem;font-weight:700">{meta.name} Collection</h2>
+          <p style="color:var(--muted);font-size:14px">{displayProducts.length} arrangements available</p>
+        </div>
+        <a href={`/shop?occ=${id}`} class="btn btn-outline btn-sm">See All →</a>
+      </div>
+      <div class="grid-4">
+        {displayProducts.map((p) => {
+          const hasDiscount = p.compare_price && p.compare_price > p.price;
+          const pct = hasDiscount ? Math.round((1 - p.price / p.compare_price) * 100) : 0;
+          return (
+            <a href={`/shop/${p.slug}`} class="product-card" style="text-decoration:none">
+              {p.is_bestseller && <div class="product-card-badge" style={`background:${meta.color}`}>Bestseller</div>}
+              {hasDiscount && <div class="product-card-badge gold">-{pct}%</div>}
+              <button class="product-card-wishlist" onclick="event.preventDefault();event.stopPropagation()">🤍</button>
+              <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:64px">{(p as any).emoji || '💐'}</div>
+              <div class="product-card-body">
+                <div class="product-card-category">{p.category_name || 'Bouquet'}</div>
+                <div class="product-card-name">{p.name}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div>
+                    <span class="product-card-price">{MVR(p.price)}</span>
+                    {hasDiscount && <span class="product-card-compare">{MVR(p.compare_price)}</span>}
+                  </div>
+                  <button class="btn btn-primary btn-sm" style="padding:6px 12px;border-radius:8px;font-size:12px" onclick="event.preventDefault();event.stopPropagation()">+ Add</button>
+                </div>
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Other occasions -->
+  <section class="section-sm" style="background:var(--cream)">
+    <div class="container">
+      <h2 style="font-family:var(--font-serif);font-size:1.3rem;font-weight:700;margin-bottom:16px">Other Occasions</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        {Object.entries(OCCASION_META).filter(([k]) => k !== id).slice(0, 8).map(([k, v]) => (
+          <a href={`/occasions/${k}`} style={`display:flex;align-items:center;gap:6px;padding:8px 16px;background:white;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none;transition:all 0.15s`}>
+            {v.icon} {v.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+</BaseLayout>

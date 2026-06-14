@@ -1,0 +1,505 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const user = (Astro.locals as any).user;
+if (!user) return Astro.redirect('/login?next=/account');
+
+const db = (Astro.locals as any).db as D1Database;
+const tab = Astro.url.searchParams.get('tab') || 'orders';
+
+let orders: any[] = [];
+let addresses: any[] = [];
+let reminders: any[] = [];
+let subscriptions: any[] = [];
+
+if (db) {
+  try {
+    const [r1, r2, r3, r4] = await Promise.all([
+      db.prepare(`SELECT o.*, (SELECT COUNT(*) FROM order_items WHERE order_id=o.id) as item_count FROM orders o WHERE o.user_id=? ORDER BY o.created_at DESC LIMIT 20`).bind(user.id).all<any>(),
+      db.prepare(`SELECT * FROM addresses WHERE user_id=? ORDER BY is_default DESC`).bind(user.id).all<any>(),
+      db.prepare(`SELECT * FROM reminders WHERE user_id=? AND is_active=1 ORDER BY occasion_date ASC`).bind(user.id).all<any>(),
+      db.prepare(`SELECT s.*, p.name as product_name FROM subscriptions s LEFT JOIN products p ON s.product_id=p.id WHERE s.user_id=?`).bind(user.id).all<any>(),
+    ]);
+    orders        = r1.results;
+    addresses     = r2.results;
+    reminders     = r3.results;
+    subscriptions = r4.results;
+  } catch {}
+}
+
+const DEMO_ORDERS = [
+  { id:'o1', order_number:'GFT260614-DEMO', status:'out_for_delivery', total:329, created_at:'2026-06-14T08:30:00Z', item_count:1, delivery_island:'Malé' },
+  { id:'o2', order_number:'GFT260610-A1B2', status:'delivered',        total:549, created_at:'2026-06-10T10:00:00Z', item_count:2, delivery_island:'Hulhumalé' },
+  { id:'o3', order_number:'GFT260601-C3D4', status:'delivered',        total:199, created_at:'2026-06-01T09:15:00Z', item_count:1, delivery_island:'Malé' },
+];
+
+const displayOrders       = orders.length       ? orders       : DEMO_ORDERS;
+const displayAddresses    = addresses.length     ? addresses    : [];
+const displayReminders    = reminders.length     ? reminders    : [];
+const displaySubscriptions = subscriptions.length ? subscriptions : [];
+
+const STATUS_COLOR: Record<string, string> = {
+  pending: '#F59E0B', confirmed: '#3B82F6', preparing: '#8B5CF6',
+  out_for_delivery: '#0EA5E9', delivered: '#059669', cancelled: '#EF4444',
+};
+const STATUS_LABEL: Record<string, string> = {
+  pending:'Pending', confirmed:'Confirmed', preparing:'Preparing',
+  out_for_delivery:'Out for Delivery', delivered:'Delivered', cancelled:'Cancelled',
+};
+
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+
+const TABS = [
+  { id:'orders',        label:'Orders',        icon:'📦' },
+  { id:'subscriptions', label:'Subscriptions', icon:'📅' },
+  { id:'wishlist',      label:'Wishlist',      icon:'❤️' },
+  { id:'addresses',     label:'Addresses',     icon:'📍' },
+  { id:'reminders',     label:'Reminders',     icon:'🔔' },
+  { id:'points',        label:'Petals',        icon:'💎' },
+  { id:'profile',       label:'Profile',       icon:'👤' },
+];
+---
+
+<BaseLayout title="My Account — Gifture">
+
+  <div style="background:var(--teal);padding:40px 0 0">
+    <div class="container">
+      <!-- User header -->
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:28px">
+        <div style="width:60px;height:60px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:white;flex-shrink:0;overflow:hidden">
+          {user.avatar_url
+            ? <img src={user.avatar_url} alt="" style="width:100%;height:100%;object-fit:cover"/>
+            : user.name.charAt(0).toUpperCase()
+          }
+        </div>
+        <div>
+          <div style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;color:white">{user.name}</div>
+          <div style="color:rgba(255,255,255,0.65);font-size:13px">{user.email}</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div style="color:var(--gold-light);font-size:22px;font-weight:700">{user.points || 0}</div>
+          <div style="color:rgba(255,255,255,0.65);font-size:12px">Petals</div>
+        </div>
+      </div>
+
+      <!-- Tab bar -->
+      <div style="display:flex;gap:0;overflow-x:auto;scrollbar-width:none">
+        {TABS.map(t => (
+          <a href={`/account?tab=${t.id}`} style={`display:flex;align-items:center;gap:6px;padding:12px 16px;white-space:nowrap;font-size:13px;font-weight:600;text-decoration:none;border-bottom:3px solid ${tab===t.id ? 'var(--gold)' : 'transparent'};color:${tab===t.id ? 'white' : 'rgba(255,255,255,0.55)'};transition:all 0.15s`}>
+            {t.icon} {t.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:32px;padding-bottom:60px">
+
+    <!-- ORDERS TAB -->
+    {tab === 'orders' && (
+      <div>
+        <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;margin-bottom:20px">My Orders</h2>
+        {displayOrders.length === 0 && (
+          <div style="text-align:center;padding:60px 20px;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:12px">📦</div>
+            <div style="font-weight:600;margin-bottom:8px">No orders yet</div>
+            <a href="/shop" class="btn btn-primary" style="margin-top:8px">Start Shopping</a>
+          </div>
+        )}
+        <div style="display:flex;flex-direction:column;gap:12px">
+          {displayOrders.map(o => (
+            <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+              <div style="flex:1;min-width:200px">
+                <div style="font-weight:700;font-size:15px;margin-bottom:4px">#{o.order_number}</div>
+                <div style="font-size:13px;color:var(--muted)">{new Date(o.created_at).toLocaleDateString('en-MV', { day:'numeric', month:'long', year:'numeric' })} · {o.item_count} item{o.item_count !== 1 ? 's' : ''} · {o.delivery_island}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <span style={`background:${STATUS_COLOR[o.status] || '#6B7280'}18;color:${STATUS_COLOR[o.status] || '#6B7280'};font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px`}>
+                  {STATUS_LABEL[o.status] || o.status}
+                </span>
+                <span style="font-weight:700;color:var(--teal)">{MVR(o.total)}</span>
+                <a href={`/track?order=${o.order_number}`} class="btn btn-outline btn-sm">Track</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- SUBSCRIPTIONS TAB -->
+    {tab === 'subscriptions' && (
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700">My Subscriptions</h2>
+          <a href="/subscriptions" class="btn btn-primary btn-sm">+ New Subscription</a>
+        </div>
+        {displaySubscriptions.length === 0 && (
+          <div style="text-align:center;padding:60px 20px;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:12px">📅</div>
+            <div style="font-weight:600;margin-bottom:8px">No active subscriptions</div>
+            <p style="margin-bottom:16px">Get fresh flowers delivered on a schedule.</p>
+            <a href="/subscriptions" class="btn btn-primary">View Plans</a>
+          </div>
+        )}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px">
+          {displaySubscriptions.map(s => (
+            <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <div style="font-weight:700">{s.product_name || 'Flower Subscription'}</div>
+                <span style={`font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:${s.status==='active' ? '#F0FDF4' : '#F3F4F6'};color:${s.status==='active' ? '#059669' : '#6B7280'}`}>{s.status}</span>
+              </div>
+              <div style="font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px">
+                <div>Plan: <strong style="color:var(--text)">{s.plan}</strong></div>
+                <div>Price: <strong style="color:var(--teal)">{MVR(s.price)}</strong></div>
+                <div>Next delivery: <strong style="color:var(--text)">{s.next_delivery}</strong></div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:14px">
+                <button class="btn btn-outline btn-sm" style="flex:1">Manage</button>
+                <button class="btn btn-sm" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;flex:1">Pause</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- WISHLIST TAB -->
+    {tab === 'wishlist' && (
+      <div>
+        <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;margin-bottom:20px">My Wishlist</h2>
+        <div id="wishlist-container">
+          <div style="text-align:center;padding:40px;color:var(--muted)">Loading wishlist…</div>
+        </div>
+      </div>
+    )}
+
+    <!-- ADDRESSES TAB -->
+    {tab === 'addresses' && (
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700">Saved Addresses</h2>
+          <button onclick="showAddressForm()" class="btn btn-primary btn-sm">+ Add Address</button>
+        </div>
+
+        <div id="address-form" style="display:none;background:white;border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:20px">
+          <div style="font-weight:700;margin-bottom:16px">New Address</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Label</label>
+              <input id="addr-label" class="input" placeholder="Home, Office…" style="margin:0"/>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Island *</label>
+              <input id="addr-island" class="input" placeholder="Malé" style="margin:0" required/>
+            </div>
+          </div>
+          <div style="margin-bottom:12px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Address *</label>
+            <input id="addr-line" class="input" placeholder="House number, Street" style="margin:0" required/>
+          </div>
+          <div style="margin-bottom:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Landmark</label>
+            <input id="addr-landmark" class="input" placeholder="Near, opposite…" style="margin:0"/>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button onclick="saveAddress()" class="btn btn-primary btn-sm">Save</button>
+            <button onclick="document.getElementById('address-form').style.display='none'" class="btn btn-outline btn-sm">Cancel</button>
+          </div>
+        </div>
+
+        {displayAddresses.length === 0 && (
+          <div style="text-align:center;padding:60px 20px;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:12px">📍</div>
+            <div style="font-weight:600">No saved addresses</div>
+          </div>
+        )}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px">
+          {displayAddresses.map(a => (
+            <div style="background:white;border:2px solid var(--border);border-radius:14px;padding:18px">
+              {a.is_default && <span style="font-size:11px;font-weight:700;color:var(--teal);background:var(--cream);padding:2px 8px;border-radius:4px;margin-bottom:8px;display:inline-block">Default</span>}
+              <div style="font-weight:700;margin-bottom:4px">{a.label || 'Address'}</div>
+              <div style="font-size:13px;color:var(--muted)">{a.address_line}, {a.island}</div>
+              {a.landmark && <div style="font-size:12px;color:var(--muted)">{a.landmark}</div>}
+              <div style="display:flex;gap:8px;margin-top:12px">
+                {!a.is_default && <button class="btn btn-outline btn-sm">Set Default</button>}
+                <button class="btn btn-sm" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5">Remove</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- REMINDERS TAB -->
+    {tab === 'reminders' && (
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+          <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700">Occasion Reminders</h2>
+          <button onclick="document.getElementById('reminder-form').style.display='block'" class="btn btn-primary btn-sm">+ Add Reminder</button>
+        </div>
+
+        <div id="reminder-form" style="display:none;background:white;border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:20px">
+          <div style="font-weight:700;margin-bottom:16px">New Reminder</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Occasion *</label>
+              <select id="rem-occasion" class="input" style="margin:0">
+                {['Birthday','Anniversary','Valentine\'s Day','Mother\'s Day','Wedding','Graduation','Other'].map(o => <option value={o}>{o}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Date *</label>
+              <input id="rem-date" type="date" class="input" style="margin:0"/>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Remind me</label>
+              <select id="rem-days" class="input" style="margin:0">
+                {[1,2,3,5,7,14].map(d => <option value={d}>{d} day{d>1?'s':''} before</option>)}
+              </select>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">Repeat yearly</label>
+              <select id="rem-recurring" class="input" style="margin:0">
+                <option value="1">Yes</option>
+                <option value="0">No</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button onclick="saveReminder()" class="btn btn-primary btn-sm">Save Reminder</button>
+            <button onclick="document.getElementById('reminder-form').style.display='none'" class="btn btn-outline btn-sm">Cancel</button>
+          </div>
+        </div>
+
+        {displayReminders.length === 0 && (
+          <div style="text-align:center;padding:60px 20px;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:12px">🔔</div>
+            <div style="font-weight:600;margin-bottom:8px">No reminders set</div>
+            <p>Never forget a birthday or anniversary again.</p>
+          </div>
+        )}
+        <div style="display:flex;flex-direction:column;gap:10px">
+          {displayReminders.map(r => (
+            <div style="background:white;border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <span style="font-size:28px">🔔</span>
+                <div>
+                  <div style="font-weight:600;font-size:14px">{r.occasion}</div>
+                  <div style="font-size:12px;color:var(--muted)">{r.occasion_date} · {r.remind_days_before} day(s) before {r.recurring ? '· Yearly' : ''}</div>
+                </div>
+              </div>
+              <button class="btn btn-sm" style="background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;flex-shrink:0">Remove</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- POINTS TAB -->
+    {tab === 'points' && (
+      <div style="max-width:600px">
+        <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;margin-bottom:20px">💎 Gifture Petals</h2>
+
+        <div style="background:linear-gradient(135deg,var(--teal),#005555);border-radius:20px;padding:28px;color:white;margin-bottom:24px">
+          <div style="font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.65);margin-bottom:8px">Your Balance</div>
+          <div style="font-size:3rem;font-weight:700;font-family:var(--font-serif)">{user.points || 0} <span style="font-size:1.2rem;opacity:0.7">Petals</span></div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-top:8px">Worth approximately {MVR(Math.floor((user.points || 0) * 0.5))}</div>
+        </div>
+
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px">
+          <div style="font-weight:700;margin-bottom:16px">How to Earn Petals</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            {[
+              { icon:'🛒', action:'Every order', earn:'1 Petal per MVR 1 spent' },
+              { icon:'⭐', action:'Leave a review', earn:'50 Petals' },
+              { icon:'👥', action:'Refer a friend', earn:'150 Petals (they get 100)' },
+              { icon:'🎂', action:'Birthday bonus', earn:'200 Petals on your birthday' },
+              { icon:'📅', action:'First subscription', earn:'500 Petals' },
+            ].map(e => (
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+                <div style="display:flex;align-items:center;gap:10px;font-size:14px">
+                  <span style="font-size:20px">{e.icon}</span>
+                  <span>{e.action}</span>
+                </div>
+                <span style="font-weight:600;color:var(--teal);font-size:13px">{e.earn}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px">
+          <div style="font-weight:700;margin-bottom:12px">Your Referral Code</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="font-size:1.4rem;font-weight:700;font-family:monospace;color:var(--teal);background:var(--cream);padding:10px 20px;border-radius:10px;flex:1;text-align:center">
+              {user.referral_code || 'GIFT001'}
+            </div>
+            <button onclick="copyReferral()" class="btn btn-outline btn-sm">Copy</button>
+          </div>
+          <p style="font-size:13px;color:var(--muted);margin-top:10px">Share this code with friends. You get 150 Petals, they get 100 Petals when they sign up.</p>
+        </div>
+      </div>
+    )}
+
+    <!-- PROFILE TAB -->
+    {tab === 'profile' && (
+      <div style="max-width:560px">
+        <h2 style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;margin-bottom:20px">My Profile</h2>
+        <div id="profile-success" style="display:none;background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;padding:12px 16px;border-radius:10px;font-size:14px;margin-bottom:16px"></div>
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Full Name</label>
+              <input id="p-name" class="input" value={user.name} style="margin:0"/>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Phone</label>
+              <input id="p-phone" class="input" value={user.phone || ''} style="margin:0"/>
+            </div>
+          </div>
+          <div style="margin-bottom:16px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Email</label>
+            <input id="p-email" class="input" value={user.email} style="margin:0"/>
+          </div>
+          <div style="margin-bottom:20px">
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Language</label>
+            <select id="p-lang" class="input" style="margin:0">
+              <option value="en" selected={user.language === 'en'}>English</option>
+              <option value="dv" selected={user.language === 'dv'}>Dhivehi (ދިވެހި)</option>
+            </select>
+          </div>
+          <button onclick="saveProfile()" class="btn btn-primary">Save Changes</button>
+        </div>
+
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px">
+          <div style="font-weight:700;margin-bottom:16px">Change Password</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Current Password</label>
+              <input id="pw-current" type="password" class="input" style="margin:0"/>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">New Password</label>
+              <input id="pw-new" type="password" class="input" style="margin:0" minlength="8"/>
+            </div>
+          </div>
+          <button onclick="changePassword()" class="btn btn-outline" style="margin-top:16px">Update Password</button>
+        </div>
+
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px">
+          <div style="font-weight:700;margin-bottom:8px">Notifications</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:14px">
+              <span>Order updates via WhatsApp</span>
+              <input type="checkbox" checked={user.whatsapp_optin === 1} style="accent-color:var(--teal);width:18px;height:18px"/>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:14px">
+              <span>Occasion reminders</span>
+              <input type="checkbox" checked style="accent-color:var(--teal);width:18px;height:18px"/>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:14px">
+              <span>Promotions & offers</span>
+              <input type="checkbox" checked style="accent-color:var(--teal);width:18px;height:18px"/>
+            </label>
+          </div>
+        </div>
+
+        <button
+          onclick="fetch('/api/auth/logout',{method:'POST'}).then(()=>location.href='/')"
+          class="btn btn-outline"
+          style="margin-top:20px;color:#B91C1C;border-color:#FCA5A5;width:100%"
+        >Sign Out</button>
+      </div>
+    )}
+
+  </div>
+</BaseLayout>
+
+<style>
+@media (max-width:768px) {
+  div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns:1fr!important; }
+  div[style*="grid-template-columns:repeat(auto-fill,minmax(280"] { grid-template-columns:1fr!important; }
+}
+</style>
+
+<script>
+function copyReferral() {
+  const code = document.querySelector('[style*="font-family:monospace"]')?.textContent?.trim();
+  if (code) { navigator.clipboard.writeText(code); alert('Referral code copied!'); }
+}
+
+async function saveProfile() {
+  const payload = {
+    name: (document.getElementById('p-name') as HTMLInputElement).value,
+    phone: (document.getElementById('p-phone') as HTMLInputElement).value,
+    email: (document.getElementById('p-email') as HTMLInputElement).value,
+    language: (document.getElementById('p-lang') as HTMLSelectElement).value,
+  };
+  const res = await fetch('/api/account/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (res.ok) {
+    const el = document.getElementById('profile-success') as HTMLElement;
+    el.textContent = '✓ Profile updated!';
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+}
+
+async function changePassword() {
+  const current = (document.getElementById('pw-current') as HTMLInputElement).value;
+  const newPw   = (document.getElementById('pw-new') as HTMLInputElement).value;
+  if (!current || newPw.length < 8) { alert('Please fill in both fields. New password must be 8+ characters.'); return; }
+  const res = await fetch('/api/account/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current, newPassword: newPw }) });
+  if (res.ok) alert('✓ Password changed!');
+  else { const d = await res.json() as any; alert(d.error || 'Failed to change password'); }
+}
+
+function showAddressForm() {
+  (document.getElementById('address-form') as HTMLElement).style.display = 'block';
+}
+
+async function saveAddress() {
+  const payload = {
+    label: (document.getElementById('addr-label') as HTMLInputElement).value,
+    island: (document.getElementById('addr-island') as HTMLInputElement).value,
+    address_line: (document.getElementById('addr-line') as HTMLInputElement).value,
+    landmark: (document.getElementById('addr-landmark') as HTMLInputElement).value,
+  };
+  if (!payload.island || !payload.address_line) { alert('Island and address are required.'); return; }
+  await fetch('/api/account/addresses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  location.reload();
+}
+
+async function saveReminder() {
+  const payload = {
+    occasion: (document.getElementById('rem-occasion') as HTMLSelectElement).value,
+    occasion_date: (document.getElementById('rem-date') as HTMLInputElement).value,
+    remind_days_before: (document.getElementById('rem-days') as HTMLSelectElement).value,
+    recurring: (document.getElementById('rem-recurring') as HTMLSelectElement).value,
+  };
+  if (!payload.occasion_date) { alert('Please select a date.'); return; }
+  await fetch('/api/account/reminders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  location.reload();
+}
+
+// Wishlist tab — load from localStorage
+document.addEventListener('DOMContentLoaded', () => {
+  const container = document.getElementById('wishlist-container');
+  if (!container) return;
+  const wishlist: string[] = JSON.parse(localStorage.getItem('gft_wishlist') || '[]');
+  if (wishlist.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:60px 20px;color:var(--muted)"><div style="font-size:48px;margin-bottom:12px">❤️</div><div style="font-weight:600;margin-bottom:8px">Your wishlist is empty</div><a href="/shop" class="btn btn-primary" style="margin-top:8px">Browse Shop</a></div>';
+  } else {
+    container.innerHTML = `<div style="font-size:14px;color:var(--muted);margin-bottom:16px">${wishlist.length} saved item${wishlist.length !== 1 ? 's' : ''} (stored locally)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+        ${wishlist.map((id: string) => `
+          <div style="background:white;border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center">
+            <div style="font-size:40px;margin-bottom:8px">💐</div>
+            <div style="font-size:12px;color:var(--muted)">Product ID: ${id}</div>
+            <a href="/shop/${id}" class="btn btn-primary btn-sm" style="margin-top:10px">View</a>
+          </div>
+        `).join('')}
+      </div>`;
+  }
+});
+</script>

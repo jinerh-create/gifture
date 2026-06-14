@@ -1,0 +1,294 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Your Cart — Gifture">
+
+  <div style="background:var(--teal);padding:32px 0 24px">
+    <div class="container">
+      <h1 style="font-family:var(--font-serif);color:white;font-size:1.8rem;font-weight:700">Your Cart</h1>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div style="display:grid;grid-template-columns:1fr 360px;gap:32px;align-items:start">
+
+      <!-- Cart items -->
+      <div>
+        <!-- Empty state -->
+        <div id="cart-empty" style="display:none;text-align:center;padding:80px 20px">
+          <div style="font-size:64px;margin-bottom:16px">🛒</div>
+          <h2 style="font-family:var(--font-serif);font-size:1.5rem;margin-bottom:8px">Your cart is empty</h2>
+          <p style="color:var(--muted);margin-bottom:24px">Add some beautiful flowers or gifts to get started.</p>
+          <a href="/shop" class="btn btn-primary">Browse Shop</a>
+        </div>
+
+        <!-- Items list -->
+        <div id="cart-items"></div>
+
+        <!-- Coupon -->
+        <div id="coupon-section" style="margin-top:20px;padding:20px;background:white;border:1px solid var(--border);border-radius:14px">
+          <div style="font-weight:600;font-size:14px;margin-bottom:12px">🏷️ Have a coupon code?</div>
+          <form id="coupon-form" onsubmit="applyCoupon(event)" style="display:flex;gap:8px">
+            <input id="coupon-input" placeholder="Enter code (e.g. WELCOME20)" class="input" style="flex:1;margin:0"/>
+            <button type="submit" class="btn btn-outline btn-sm">Apply</button>
+          </form>
+          <div id="coupon-msg" style="font-size:13px;margin-top:8px"></div>
+        </div>
+
+        <!-- Gifting options -->
+        <div id="gifting-section" style="margin-top:16px;padding:20px;background:white;border:1px solid var(--border);border-radius:14px">
+          <div style="font-weight:600;font-size:14px;margin-bottom:12px">🎁 Gifting Options</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px">
+              <input type="checkbox" id="opt-anonymous" style="accent-color:var(--teal);margin-top:2px"/>
+              <div>
+                <div style="font-weight:600">Anonymous Delivery</div>
+                <div style="color:var(--muted);font-size:12px">The recipient won't know who sent the flowers</div>
+              </div>
+            </label>
+            <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:14px">
+              <input type="checkbox" id="opt-surprise" style="accent-color:var(--teal);margin-top:2px"/>
+              <div>
+                <div style="font-weight:600">Surprise Mode</div>
+                <div style="color:var(--muted);font-size:12px">Hide order details from recipient until delivered</div>
+              </div>
+            </label>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Greeting Message (optional)</label>
+              <textarea id="greeting-msg" placeholder="Write a personal message for the recipient…" class="input" style="height:80px;resize:vertical;margin:0"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order summary -->
+      <aside style="position:sticky;top:80px">
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:24px">
+          <div style="font-family:var(--font-serif);font-size:1.2rem;font-weight:700;margin-bottom:20px">Order Summary</div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;font-size:14px">
+              <span style="color:var(--muted)">Subtotal</span>
+              <span id="summary-subtotal" style="font-weight:600">MVR 0</span>
+            </div>
+            <div id="summary-discount-row" style="display:none;justify-content:space-between;font-size:14px">
+              <span style="color:#059669">Discount</span>
+              <span id="summary-discount" style="color:#059669;font-weight:600">−MVR 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:14px">
+              <span style="color:var(--muted)">Delivery</span>
+              <span id="summary-delivery" style="font-weight:600">MVR 30</span>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:24px">
+            <span>Total</span>
+            <span id="summary-total" style="color:var(--teal)">MVR 0</span>
+          </div>
+
+          <!-- Delivery info -->
+          <div style="background:var(--cream);border-radius:10px;padding:12px;margin-bottom:20px;font-size:13px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+              <span style="color:var(--muted)">Delivery to</span>
+              <span style="font-weight:600">Malé City</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--muted)">Est. delivery</span>
+              <span style="font-weight:600;color:var(--teal)">Today (before 6pm)</span>
+            </div>
+          </div>
+
+          <a href="/checkout" id="checkout-btn" class="btn btn-primary" style="width:100%;font-size:16px;padding:14px;text-align:center;display:block">
+            Proceed to Checkout →
+          </a>
+
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+              <span>🔒</span> Secure checkout
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+              <span>↩</span> Easy returns
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+              <span>🌹</span> Freshness guaranteed
+            </div>
+          </div>
+        </div>
+
+        <!-- Points banner -->
+        <div style="margin-top:12px;padding:16px;background:linear-gradient(135deg,var(--teal),#005555);border-radius:14px;color:white">
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px">💎 Earn Gifture Petals</div>
+          <div id="points-preview" style="font-size:12px;color:rgba(255,255,255,0.75)">You'll earn points on this order</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+</BaseLayout>
+
+<style>
+.cart-item {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.cart-item-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 10px;
+  background: var(--cream);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  overflow: hidden;
+}
+.cart-item-body { flex: 1; min-width: 0; }
+.qty-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  background: var(--cream);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qty-btn:hover { background: var(--border); }
+</style>
+
+<script>
+const DELIVERY_FEE = 30;
+let couponDiscount = 0;
+let couponCode = '';
+
+function MVR(n: number) {
+  return 'MVR ' + Math.round(n).toLocaleString();
+}
+
+function getCart(): any[] {
+  return JSON.parse(localStorage.getItem('gft_cart') || '[]');
+}
+
+function saveCart(cart: any[]) {
+  localStorage.setItem('gft_cart', JSON.stringify(cart));
+  renderCart();
+}
+
+function renderCart() {
+  const cart = getCart();
+  const empty = document.getElementById('cart-empty')!;
+  const itemsEl = document.getElementById('cart-items')!;
+  const checkoutBtn = document.getElementById('checkout-btn') as HTMLAnchorElement;
+  const couponSection = document.getElementById('coupon-section')!;
+  const giftingSection = document.getElementById('gifting-section')!;
+
+  if (cart.length === 0) {
+    empty.style.display = 'block';
+    itemsEl.innerHTML = '';
+    couponSection.style.display = 'none';
+    giftingSection.style.display = 'none';
+    checkoutBtn.style.pointerEvents = 'none';
+    checkoutBtn.style.opacity = '0.4';
+    updateSummary(0);
+    return;
+  }
+
+  empty.style.display = 'none';
+  couponSection.style.display = 'block';
+  giftingSection.style.display = 'block';
+  checkoutBtn.style.pointerEvents = '';
+  checkoutBtn.style.opacity = '';
+
+  itemsEl.innerHTML = cart.map((item: any, idx: number) => `
+    <div class="cart-item">
+      <div class="cart-item-img">💐</div>
+      <div class="cart-item-body">
+        <div style="font-weight:600;font-size:15px;margin-bottom:4px">${item.name}</div>
+        ${item.addons?.length > 0 ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">+ ${item.addons.map((a: any) => a.name).join(', ')}</div>` : ''}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="qty-btn" onclick="changeQty(${idx}, -1)">−</button>
+            <span style="font-weight:600;min-width:20px;text-align:center">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-weight:700;color:var(--teal)">${MVR(item.price * item.qty)}</span>
+            <button onclick="removeItem(${idx})" style="border:none;background:none;cursor:pointer;color:var(--muted);font-size:18px;padding:4px" title="Remove">×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  const subtotal = cart.reduce((s: number, i: any) => s + i.price * i.qty, 0);
+  updateSummary(subtotal);
+
+  // Update global badge
+  const total = cart.reduce((s: number, i: any) => s + i.qty, 0);
+  const badge = document.getElementById('cart-count');
+  if (badge) { badge.textContent = String(total); badge.style.display = total > 0 ? 'flex' : 'none'; }
+}
+
+function updateSummary(subtotal: number) {
+  const discount = Math.min(couponDiscount > 1 ? couponDiscount : subtotal * couponDiscount, subtotal);
+  const delivery = subtotal > 0 ? DELIVERY_FEE : 0;
+  const total = Math.max(0, subtotal - discount + delivery);
+
+  (document.getElementById('summary-subtotal') as HTMLElement).textContent = MVR(subtotal);
+  (document.getElementById('summary-delivery') as HTMLElement).textContent = subtotal > 0 ? MVR(delivery) : 'Free';
+  (document.getElementById('summary-total') as HTMLElement).textContent = MVR(total);
+  (document.getElementById('points-preview') as HTMLElement).textContent = `You'll earn ${Math.floor(total)} Petals on this order`;
+
+  const discRow = document.getElementById('summary-discount-row') as HTMLElement;
+  if (discount > 0) {
+    discRow.style.display = 'flex';
+    (document.getElementById('summary-discount') as HTMLElement).textContent = '−' + MVR(discount);
+  } else {
+    discRow.style.display = 'none';
+  }
+}
+
+function changeQty(idx: number, delta: number) {
+  const cart = getCart();
+  cart[idx].qty = Math.max(1, cart[idx].qty + delta);
+  saveCart(cart);
+}
+
+function removeItem(idx: number) {
+  const cart = getCart();
+  cart.splice(idx, 1);
+  saveCart(cart);
+}
+
+function applyCoupon(e: Event) {
+  e.preventDefault();
+  const code = (document.getElementById('coupon-input') as HTMLInputElement).value.trim().toUpperCase();
+  const msg = document.getElementById('coupon-msg') as HTMLElement;
+  const COUPONS: Record<string, number> = { 'WELCOME20': 0.20, 'GIFTURE10': 0.10, 'FLAT50': 50 };
+  if (COUPONS[code] !== undefined) {
+    couponDiscount = COUPONS[code];
+    couponCode = code;
+    msg.textContent = '✓ Coupon applied!';
+    msg.style.color = '#059669';
+  } else {
+    couponDiscount = 0;
+    msg.textContent = '✕ Invalid or expired code.';
+    msg.style.color = '#B91C1C';
+  }
+  const cart = getCart();
+  const subtotal = cart.reduce((s: number, i: any) => s + i.price * i.qty, 0);
+  updateSummary(subtotal);
+}
+
+document.addEventListener('DOMContentLoaded', renderCart);
+</script>

@@ -1,0 +1,169 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+}
+
+const { title = 'Gifture', description = 'Gift Someone Special — Premium Flowers & Gifts in the Maldives', ogImage = '/logo.png' } = Astro.props;
+const user = (Astro.locals as any).user;
+const path = new URL(Astro.request.url).pathname;
+
+const NAV_LINKS = [
+  { href: '/',            label: 'Home' },
+  { href: '/shop',        label: 'Shop' },
+  { href: '/occasions',   label: 'Occasions' },
+  { href: '/wedding',     label: 'Weddings' },
+  { href: '/subscriptions', label: 'Subscriptions' },
+  { href: '/track',       label: 'Track Order' },
+];
+
+const MOBILE_NAV = [
+  { href: '/',      label: 'Home',   icon: 'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z' },
+  { href: '/shop',  label: 'Shop',   icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
+  { href: '/cart',  label: 'Cart',   icon: 'M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0', isCart: true },
+  { href: '/track', label: 'Track',  icon: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z' },
+  { href: user ? '/account' : '/login', label: user ? 'Account' : 'Login', icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z' },
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content={description}/>
+  <title>{title === 'Gifture' ? title : `${title} · Gifture`}</title>
+  <link rel="icon" type="image/png" href="/logo.png"/>
+  <meta property="og:title" content={title}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:image" content={ogImage}/>
+  <meta name="theme-color" content="#003D3D"/>
+  <link rel="manifest" href="/manifest.json"/>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container navbar-inner">
+    <a href="/" class="navbar-logo">
+      <img src="/logo.png" alt="Gifture" class="navbar-logo-img" onerror="this.style.display='none'"/>
+      <span class="navbar-logo-text">Gifture</span>
+    </a>
+
+    <div class="navbar-nav">
+      {NAV_LINKS.map(link => (
+        <a href={link.href} class={`navbar-link ${path === link.href || (link.href !== '/' && path.startsWith(link.href)) ? 'active' : ''}`}>
+          {link.label}
+        </a>
+      ))}
+    </div>
+
+    <div class="navbar-actions">
+      <a href="/shop?q=" class="btn btn-ghost btn-icon btn-sm" title="Search" style="color:var(--teal)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+      </a>
+
+      <a href="/cart" class="cart-btn" title="Cart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/>
+        </svg>
+        <span class="cart-count" id="cart-count" style="display:none">0</span>
+      </a>
+
+      {user && (
+        <a href="/account" class="btn btn-outline btn-sm" style="gap:6px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+          {user.name.split(' ')[0]}
+        </a>
+      )}
+      {!user && (
+        <a href="/login" class="btn btn-primary btn-sm">Sign In</a>
+      )}
+    </div>
+  </div>
+</nav>
+
+<!-- Page content -->
+<slot/>
+
+<!-- Mobile bottom nav -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    {MOBILE_NAV.map(link => (
+      <a href={link.href} class={`mobile-nav-link ${link.isCart ? 'cart-tab' : ''} ${path === link.href ? 'active' : ''}`}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d={link.icon}/>
+        </svg>
+        {link.label}
+      </a>
+    ))}
+  </div>
+</nav>
+
+<!-- Footer -->
+<footer style="background:var(--teal);color:rgba(255,255,255,0.8);padding:48px 0 24px;margin-top:80px">
+  <div class="container">
+    <div class="grid-4" style="margin-bottom:40px;gap:32px">
+      <div>
+        <div style="font-family:var(--font-serif);font-size:24px;font-weight:700;color:white;margin-bottom:8px">Gifture</div>
+        <p style="font-size:14px;line-height:1.7;color:rgba(255,255,255,0.6)">Premium flowers & gifts delivered across the Maldives with love.</p>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <a href="https://wa.me/9603000000" style="width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:white;font-size:16px;text-decoration:none">📱</a>
+          <a href="tel:+9603000000" style="width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:white;font-size:16px;text-decoration:none">📞</a>
+          <a href="https://instagram.com/gifture.mv" style="width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;color:white;font-size:16px;text-decoration:none">📸</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:14px">Shop</div>
+        {['Fresh Flowers','Bouquets','Plants','Gifts & Chocolates','Subscriptions','Wedding Flowers'].map(l => (
+          <a href="/shop" style="display:block;font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:8px;text-decoration:none;transition:color 0.15s" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.6)'">{l}</a>
+        ))}
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:14px">Help</div>
+        {['Track Order','FAQ','Delivery Info','Return Policy','Contact Us','About Gifture'].map(l => (
+          <a href="#" style="display:block;font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:8px;text-decoration:none" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.6)'">{l}</a>
+        ))}
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold-light);margin-bottom:14px">Contact</div>
+        <div style="font-size:14px;color:rgba(255,255,255,0.6);line-height:2">
+          📍 Malé, Maldives<br/>
+          📞 +960 300 0000<br/>
+          💬 WhatsApp Order<br/>
+          ✉️ hello@gifture.mv<br/>
+          🕐 8am – 10pm daily
+        </div>
+      </div>
+    </div>
+    <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:13px;color:rgba(255,255,255,0.4)">
+      <span>© 2025 Gifture. All rights reserved.</span>
+      <div style="display:flex;gap:24px">
+        <a href="#" style="color:rgba(255,255,255,0.4);text-decoration:none">Privacy</a>
+        <a href="#" style="color:rgba(255,255,255,0.4);text-decoration:none">Terms</a>
+        <a href="#" style="color:rgba(255,255,255,0.4);text-decoration:none">Cookies</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Cart count from localStorage
+  function updateCartCount() {
+    try {
+      const cart = JSON.parse(localStorage.getItem('gifture_cart') || '[]');
+      const count = cart.reduce((s: number, i: any) => s + (i.quantity || 1), 0);
+      const el = document.getElementById('cart-count');
+      if (el) { el.textContent = String(count); el.style.display = count > 0 ? 'flex' : 'none'; }
+    } catch {}
+  }
+  updateCartCount();
+  window.addEventListener('storage', updateCartCount);
+  window.addEventListener('cart-updated', updateCartCount);
+</script>
+</body>
+</html>

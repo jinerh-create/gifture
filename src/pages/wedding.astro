@@ -1,0 +1,311 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const user = (Astro.locals as any).user;
+
+const PACKAGES = [
+  {
+    name: 'Intimate', price: 3500, guests: '1–30 guests', icon: '🌷',
+    includes: ['Bridal bouquet', 'Groom boutonniere', '2 bridesmaid bouquets', 'Ceremony table centrepiece', 'Consultation call'],
+    color: '#8B5CF6',
+  },
+  {
+    name: 'Classic', price: 7500, guests: '30–80 guests', icon: '💐', popular: true,
+    includes: ['Bridal bouquet', 'Groom boutonniere', '4 bridesmaid bouquets', '5 table centrepieces', 'Ceremony arch florals', 'Consultation + site visit', 'Setup on wedding day'],
+    color: '#E11D48',
+  },
+  {
+    name: 'Grand', price: 15000, guests: '80–200+ guests', icon: '🌹',
+    includes: ['Bridal bouquet', 'All groomsmen boutonnieres', '6 bridesmaid bouquets', '10+ table centrepieces', 'Full ceremony arch + aisle', 'Reception entrance florals', '2 consultation calls + site visit', 'Full team setup & breakdown'],
+    color: '#1D4ED8',
+  },
+];
+
+const GALLERY = [
+  { emoji:'💍', label:'Bridal Bouquets' },
+  { emoji:'🌸', label:'Ceremony Arches' },
+  { emoji:'🌷', label:'Table Centrepieces' },
+  { emoji:'🌺', label:'Aisle Décor' },
+  { emoji:'💐', label:'Bridesmaid Arrangements' },
+  { emoji:'🥂', label:'Reception Florals' },
+];
+
+const ISLANDS = [
+  'Malé','Hulhumalé','Vilimalé','Gulhifalhu','Maafushi','Guraidhoo','Thulusdhoo',
+  'Dhiffushi','Meemu Muli','Dhaalu Kudahuvadhoo','Addu City','Other',
+];
+---
+
+<BaseLayout title="Wedding Flowers — Gifture" description="Beautiful bridal and wedding florals designed for Maldivian ceremonies. Get a free quote today.">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,#4C1D95,#7C3AED);padding:80px 0">
+    <div class="container" style="text-align:center">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:12px">Your Special Day</div>
+      <h1 style="font-family:var(--font-serif);font-size:3.2rem;font-weight:700;color:white;margin-bottom:16px;line-height:1.15">
+        Wedding Flowers<br/>Made with Love
+      </h1>
+      <p style="color:rgba(255,255,255,0.7);font-size:17px;max-width:520px;margin:0 auto 36px">From intimate island ceremonies to grand receptions — our florists design bespoke arrangements that match your vision perfectly.</p>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+        <a href="#quote" class="btn btn-gold btn-lg">Get Free Quote</a>
+        <a href="#packages" class="btn btn-lg" style="background:rgba(255,255,255,0.1);color:white;border:1px solid rgba(255,255,255,0.25)">View Packages</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats bar -->
+  <div style="background:#4C1D95;border-top:1px solid rgba(255,255,255,0.1)">
+    <div class="container" style="display:flex;justify-content:center;gap:48px;padding:20px 0;flex-wrap:wrap">
+      {[['150+','Weddings done'],['7 days','Advance booking'],['Free','Consultation'],['Island-wide','Delivery']].map(([n, l]) => (
+        <div style="text-align:center">
+          <div style="font-family:var(--font-serif);font-size:1.4rem;font-weight:700;color:white">{n}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.55)">{l}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- Gallery preview -->
+  <section class="section" style="background:var(--cream)">
+    <div class="container">
+      <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;text-align:center;margin-bottom:8px">Our Work</h2>
+      <p style="color:var(--muted);text-align:center;margin-bottom:36px">Every arrangement is hand-crafted for the occasion.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+        {GALLERY.map(g => (
+          <div style="background:white;border-radius:16px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;box-shadow:0 2px 12px rgba(0,0,0,0.06)">
+            <div style="font-size:48px">{g.emoji}</div>
+            <div style="font-weight:600;font-size:13px;color:var(--muted)">{g.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Packages -->
+  <section id="packages" class="section">
+    <div class="container">
+      <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;text-align:center;margin-bottom:8px">Wedding Packages</h2>
+      <p style="color:var(--muted);text-align:center;margin-bottom:40px">Starting prices — final quote depends on flower selection, island, and season.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+        {PACKAGES.map(pkg => (
+          <div style={`background:white;border:2px solid ${pkg.popular ? pkg.color : 'var(--border)'};border-radius:20px;padding:28px;position:relative`} class="pkg-card">
+            {pkg.popular && (
+              <div style={`position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:${pkg.color};color:white;font-size:11px;font-weight:700;padding:4px 16px;border-radius:0 0 10px 10px`}>
+                MOST POPULAR
+              </div>
+            )}
+            <div style="text-align:center;margin-bottom:20px">
+              <div style="font-size:40px;margin-bottom:8px">{pkg.icon}</div>
+              <div style={`font-weight:700;font-size:1.3rem;color:${pkg.color};margin-bottom:4px`}>{pkg.name}</div>
+              <div style="font-size:13px;color:var(--muted);margin-bottom:12px">{pkg.guests}</div>
+              <div style="font-family:var(--font-serif);font-size:1.8rem;font-weight:700">
+                from MVR {pkg.price.toLocaleString()}
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:24px">
+              {pkg.includes.map(item => (
+                <div style="display:flex;align-items:flex-start;gap:8px;font-size:13px">
+                  <span style={`color:${pkg.color};font-weight:700;flex-shrink:0`}>✓</span>
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+            <a
+              href="#quote"
+              onclick={`prefillPackage('${pkg.name}')`}
+              class="btn"
+              style={`display:block;width:100%;text-align:center;padding:12px;font-weight:700;background:${pkg.popular ? pkg.color : 'transparent'};color:${pkg.popular ? 'white' : pkg.color};border:2px solid ${pkg.color};text-decoration:none`}
+            >
+              Request Quote →
+            </a>
+          </div>
+        ))}
+      </div>
+      <p style="text-align:center;font-size:13px;color:var(--muted);margin-top:16px">All packages include fresh, locally-sourced or imported flowers. Prices vary by flower selection and season.</p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section" style="background:var(--cream)">
+    <div class="container">
+      <h2 style="font-family:var(--font-serif);font-size:1.8rem;font-weight:700;text-align:center;margin-bottom:40px">How Wedding Flowers Work</h2>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:20px">
+        {[
+          { n:'1', icon:'📝', t:'Submit Quote', d:'Fill in the form below with your date, venue, and vision.' },
+          { n:'2', icon:'📞', t:'Consultation', d:'Our wedding florist calls you to discuss your ideas and flower preferences.' },
+          { n:'3', icon:'✏️', t:'Design Proposal', d:'We send a detailed proposal with itemized flowers, layout, and pricing.' },
+          { n:'4', icon:'🌹', t:'Wedding Day', d:'Our team arrives early to set everything up — you just enjoy the moment.' },
+        ].map(s => (
+          <div style="text-align:center">
+            <div style="width:48px;height:48px;border-radius:50%;background:#4C1D95;color:white;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px">{s.icon}</div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7C3AED;margin-bottom:6px">Step {s.n}</div>
+            <div style="font-weight:700;margin-bottom:6px">{s.t}</div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.6">{s.d}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Quote form -->
+  <section id="quote" class="section">
+    <div class="container" style="max-width:660px">
+      <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;text-align:center;margin-bottom:8px">Get a Free Quote</h2>
+      <p style="color:var(--muted);text-align:center;margin-bottom:36px">No commitment. We'll respond within 24 hours.</p>
+
+      <div style="background:white;border:1px solid var(--border);border-radius:20px;padding:36px" id="quote-form-wrap">
+        <form id="quote-form" onsubmit="submitQuote(event)" style="display:flex;flex-direction:column;gap:18px">
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Your Name *</label>
+              <input id="q-name" class="input" placeholder="Full name" required style="margin:0"/>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Phone / WhatsApp *</label>
+              <input id="q-phone" class="input" placeholder="+960 xxx xxxx" required style="margin:0"/>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Email</label>
+            <input id="q-email" class="input" type="email" placeholder="your@email.com" style="margin:0"/>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Wedding Date *</label>
+              <input id="q-date" class="input" type="date" required style="margin:0"/>
+            </div>
+            <div>
+              <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Approximate Guest Count *</label>
+              <select id="q-guests" class="input" required style="margin:0">
+                <option value="">Select range</option>
+                <option>Under 30</option>
+                <option>30–80</option>
+                <option>80–150</option>
+                <option>150+</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Venue / Island *</label>
+            <select id="q-island" class="input" required style="margin:0">
+              <option value="">Select island</option>
+              {ISLANDS.map(i => <option value={i}>{i}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Venue Name / Address</label>
+            <input id="q-venue" class="input" placeholder="e.g. Hulhumalé Beach Resort, Hall 3" style="margin:0"/>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Package Interest</label>
+            <select id="q-package" class="input" style="margin:0">
+              <option value="">Not sure yet</option>
+              <option value="Intimate">Intimate (from MVR 3,500)</option>
+              <option value="Classic">Classic (from MVR 7,500)</option>
+              <option value="Grand">Grand (from MVR 15,000)</option>
+              <option value="Custom">Custom / Something else</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Color Palette / Style</label>
+            <input id="q-style" class="input" placeholder="e.g. White & blush pink, tropical, minimalist…" style="margin:0"/>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Tell us more about your vision</label>
+            <textarea id="q-message" class="input" placeholder="What arrangements do you need? Any specific flowers? Inspiration images to share?" style="height:100px;resize:vertical;margin:0"></textarea>
+          </div>
+
+          <div>
+            <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Budget Range (MVR)</label>
+            <select id="q-budget" class="input" style="margin:0">
+              <option value="">Prefer not to say</option>
+              <option>Under 5,000</option>
+              <option>5,000 – 10,000</option>
+              <option>10,000 – 20,000</option>
+              <option>20,000 – 40,000</option>
+              <option>Above 40,000</option>
+            </select>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px">
+            <input id="q-whatsapp" type="checkbox" checked style="width:16px;height:16px;accent-color:#7C3AED"/>
+            <label for="q-whatsapp" style="font-size:13px">Prefer contact via WhatsApp</label>
+          </div>
+
+          <button type="submit" class="btn btn-lg" style="background:#7C3AED;color:white;border:none;width:100%;padding:15px;font-size:16px;font-weight:700">
+            Send My Request ✉️
+          </button>
+        </form>
+      </div>
+
+      <!-- Success state (hidden initially) -->
+      <div id="quote-success" style="display:none;background:white;border:1px solid var(--border);border-radius:20px;padding:48px;text-align:center">
+        <div style="font-size:56px;margin-bottom:16px">💍</div>
+        <h3 style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;margin-bottom:12px">Request Received!</h3>
+        <p style="color:var(--muted);max-width:360px;margin:0 auto 24px;line-height:1.7">Our wedding florist will reach out within 24 hours to schedule your free consultation. We can't wait to make your day beautiful.</p>
+        <a href="/" class="btn btn-primary">Back to Home</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonial -->
+  <section class="section-sm" style="background:var(--cream)">
+    <div class="container" style="max-width:700px;text-align:center">
+      <div style="font-size:48px;margin-bottom:16px">💑</div>
+      <blockquote style="font-family:var(--font-serif);font-size:1.3rem;font-style:italic;color:var(--text);line-height:1.8;margin-bottom:16px">
+        "Gifture transformed our ceremony. The arch was absolutely breathtaking and the bridal bouquet was exactly what I had imagined. Every guest was asking who did the flowers."
+      </blockquote>
+      <div style="font-weight:700">Mariyam & Ahmed</div>
+      <div style="font-size:13px;color:var(--muted)">Hulhumalé Beach Wedding · March 2025</div>
+    </div>
+  </section>
+
+</BaseLayout>
+
+<style>
+.pkg-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); }
+@media (max-width:768px) {
+  div[style*="grid-template-columns:repeat(3,1fr)"] { grid-template-columns:1fr!important; }
+  div[style*="grid-template-columns:repeat(4,1fr)"] { grid-template-columns:repeat(2,1fr)!important; }
+  div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns:1fr!important; }
+}
+</style>
+
+<script>
+function prefillPackage(name: string) {
+  const sel = document.getElementById('q-package') as HTMLSelectElement;
+  if (sel) sel.value = name;
+}
+
+async function submitQuote(e: Event) {
+  e.preventDefault();
+  const payload = {
+    name:     (document.getElementById('q-name')    as HTMLInputElement).value,
+    phone:    (document.getElementById('q-phone')   as HTMLInputElement).value,
+    email:    (document.getElementById('q-email')   as HTMLInputElement).value,
+    date:     (document.getElementById('q-date')    as HTMLInputElement).value,
+    guests:   (document.getElementById('q-guests')  as HTMLSelectElement).value,
+    island:   (document.getElementById('q-island')  as HTMLSelectElement).value,
+    venue:    (document.getElementById('q-venue')   as HTMLInputElement).value,
+    package:  (document.getElementById('q-package') as HTMLSelectElement).value,
+    style:    (document.getElementById('q-style')   as HTMLInputElement).value,
+    message:  (document.getElementById('q-message') as HTMLTextAreaElement).value,
+    budget:   (document.getElementById('q-budget')  as HTMLSelectElement).value,
+    whatsapp: (document.getElementById('q-whatsapp') as HTMLInputElement).checked,
+  };
+  try {
+    await fetch('/api/wedding-quotes', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  } catch {}
+  (document.getElementById('quote-form-wrap') as HTMLElement).style.display = 'none';
+  (document.getElementById('quote-success') as HTMLElement).style.display = 'block';
+  window.scrollTo({ top: document.getElementById('quote')!.offsetTop - 80, behavior:'smooth' });
+}
+</script>

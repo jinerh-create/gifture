@@ -1,0 +1,381 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getProducts, getCategories, getOccasions } from '../lib/db';
+import type { Product, Category, Occasion } from '../lib/types';
+
+const db = (Astro.locals as any).db as D1Database;
+
+const q        = Astro.url.searchParams.get('q') || '';
+const cat      = Astro.url.searchParams.get('cat') || '';
+const occ      = Astro.url.searchParams.get('occ') || '';
+const filter   = Astro.url.searchParams.get('filter') || '';   // new, bestseller, featured, sale
+const sort     = Astro.url.searchParams.get('sort') || 'popular';
+const page     = Math.max(1, parseInt(Astro.url.searchParams.get('page') || '1'));
+const PER_PAGE = 16;
+
+let products: Product[] = [];
+let categories: Category[] = [];
+let occasions: Occasion[] = [];
+let total = 0;
+
+const DEMO_PRODUCTS = [
+  { id:'p1', slug:'red-rose-bouquet', name:'Red Rose Bouquet', price:299, compare_price:399, category_name:'Fresh Flowers', is_bestseller:1, is_new_arrival:0, is_featured:1, stock:12, emoji:'🌹' },
+  { id:'p2', slug:'pink-lily-bundle', name:'Pink Lily Bundle', price:249, compare_price:null, category_name:'Fresh Flowers', is_bestseller:1, is_new_arrival:0, is_featured:0, stock:8, emoji:'🌸' },
+  { id:'p3', slug:'luxury-gift-box', name:'Luxury Gift Box', price:549, compare_price:699, category_name:'Gift Sets', is_bestseller:1, is_new_arrival:0, is_featured:1, stock:5, emoji:'🎁' },
+  { id:'p4', slug:'sunflower-splash', name:'Sunflower Splash', price:199, compare_price:null, category_name:'Bouquets', is_bestseller:1, is_new_arrival:0, is_featured:0, stock:15, emoji:'🌻' },
+  { id:'p5', slug:'mixed-orchid-set', name:'Mixed Orchid Set', price:399, compare_price:499, category_name:'Arrangements', is_bestseller:0, is_new_arrival:0, is_featured:1, stock:7, emoji:'🌺' },
+  { id:'p6', slug:'white-tulip-dream', name:'White Tulip Dream', price:329, compare_price:null, category_name:'Fresh Flowers', is_bestseller:0, is_new_arrival:1, is_featured:0, stock:10, emoji:'🌷' },
+  { id:'p7', slug:'choco-roses', name:'Choco & Roses', price:449, compare_price:null, category_name:'Gift Sets', is_bestseller:0, is_new_arrival:1, is_featured:1, stock:6, emoji:'🍫' },
+  { id:'p8', slug:'indoor-plant-box', name:'Indoor Plant Box', price:299, compare_price:null, category_name:'Plants', is_bestseller:0, is_new_arrival:0, is_featured:0, stock:20, emoji:'🪴' },
+  { id:'p9', slug:'cherry-blossom', name:'Cherry Blossom Set', price:599, compare_price:null, category_name:'Fresh Flowers', is_bestseller:0, is_new_arrival:1, is_featured:1, stock:4, emoji:'🌸' },
+  { id:'p10', slug:'bird-of-paradise', name:'Bird of Paradise', price:799, compare_price:null, category_name:'Exotic', is_bestseller:0, is_new_arrival:1, is_featured:1, stock:3, emoji:'🦜' },
+  { id:'p11', slug:'blue-hydrangea', name:'Blue Hydrangea Bundle', price:449, compare_price:null, category_name:'Bouquets', is_bestseller:0, is_new_arrival:1, is_featured:0, stock:9, emoji:'💙' },
+  { id:'p12', slug:'golden-calla-lily', name:'Golden Calla Lily', price:649, compare_price:null, category_name:'Exotic', is_bestseller:0, is_new_arrival:1, is_featured:1, stock:5, emoji:'🌼' },
+  { id:'p13', slug:'wedding-arch', name:'Wedding Arch Flowers', price:1999, compare_price:2499, category_name:'Wedding', is_bestseller:0, is_new_arrival:0, is_featured:1, stock:2, emoji:'💒' },
+  { id:'p14', slug:'sympathy-wreath', name:'Sympathy Wreath', price:399, compare_price:null, category_name:'Arrangements', is_bestseller:0, is_new_arrival:0, is_featured:0, stock:8, emoji:'🕊️' },
+  { id:'p15', slug:'tropical-mix', name:'Tropical Mix Bouquet', price:349, compare_price:null, category_name:'Bouquets', is_bestseller:1, is_new_arrival:0, is_featured:0, stock:11, emoji:'🌴' },
+  { id:'p16', slug:'scented-candle-set', name:'Scented Candle Gift Set', price:249, compare_price:null, category_name:'Gift Sets', is_bestseller:0, is_new_arrival:1, is_featured:0, stock:14, emoji:'🕯️' },
+];
+
+const DEMO_CATEGORIES = [
+  { id:'c1', slug:'fresh-flowers', name:'Fresh Flowers', icon:'🌹' },
+  { id:'c2', slug:'bouquets', name:'Bouquets', icon:'💐' },
+  { id:'c3', slug:'gift-sets', name:'Gift Sets', icon:'🎁' },
+  { id:'c4', slug:'plants', name:'Plants', icon:'🪴' },
+  { id:'c5', slug:'arrangements', name:'Arrangements', icon:'🌺' },
+  { id:'c6', slug:'exotic', name:'Exotic Flowers', icon:'🦜' },
+  { id:'c7', slug:'wedding', name:'Wedding', icon:'💒' },
+  { id:'c8', slug:'subscriptions', name:'Subscriptions', icon:'📅' },
+];
+
+const DEMO_OCCASIONS = [
+  { id:'birthday', icon:'🎂', name:'Birthday' },
+  { id:'anniversary', icon:'💑', name:'Anniversary' },
+  { id:'valentines', icon:'❤️', name:"Valentine's" },
+  { id:'mothers', icon:'🌸', name:"Mother's Day" },
+  { id:'wedding', icon:'💍', name:'Wedding' },
+  { id:'graduation', icon:'🎓', name:'Graduation' },
+  { id:'sympathy', icon:'🕊️', name:'Sympathy' },
+];
+
+if (db) {
+  try {
+    [products, categories, occasions] = await Promise.all([
+      getProducts(db, { search: q || undefined, category: cat || undefined, limit: 200 }),
+      getCategories(db),
+      getOccasions(db),
+    ]);
+  } catch {}
+}
+
+const displayProducts: any[] = products.length > 0 ? products : DEMO_PRODUCTS as any[];
+const displayCategories: any[] = categories.length > 0 ? categories : DEMO_CATEGORIES;
+const displayOccasions: any[] = occasions.length > 0 ? occasions : DEMO_OCCASIONS;
+
+// Client-side filtering/sorting happens via JS; for SSR fallback we sort here
+let filtered = [...displayProducts];
+if (filter === 'new') filtered = filtered.filter(p => p.is_new_arrival);
+else if (filter === 'bestseller') filtered = filtered.filter(p => p.is_bestseller);
+else if (filter === 'featured') filtered = filtered.filter(p => p.is_featured);
+else if (filter === 'sale') filtered = filtered.filter(p => p.compare_price && p.compare_price > p.price);
+
+if (sort === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+else if (sort === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+else if (sort === 'newest') filtered.sort((a, b) => (a.is_new_arrival ? -1 : 1));
+else filtered.sort((a, b) => (b.is_featured || 0) - (a.is_featured || 0));
+
+total = filtered.length;
+const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+const pagedRaw = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+// Pre-compute display fields so template stays simple
+const paged = pagedRaw.map(p => ({
+  ...p,
+  hasDiscount: !!(p.compare_price && p.compare_price > p.price),
+  pct: p.compare_price && p.compare_price > p.price ? Math.round((1 - p.price / p.compare_price) * 100) : 0,
+  isLowStock: p.stock > 0 && p.stock <= 5,
+  outOfStock: p.stock === 0,
+  imgSrc: (p.images?.[0] as any)?.url || null,
+}));
+
+const MVR = (n: number) => `MVR ${n.toLocaleString('en-MV', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+
+function buildUrl(overrides: Record<string, string | null>) {
+  const params = new URLSearchParams();
+  const base: Record<string, string> = { q, cat, occ, filter, sort, page: String(page) };
+  const merged = { ...base, ...overrides };
+  Object.entries(merged).forEach(([k, v]) => { if (v) params.set(k, v); });
+  return '/shop?' + params.toString();
+}
+---
+
+<BaseLayout title="Shop — Gifture" description="Browse premium flowers, bouquets, and gifts delivered across the Maldives.">
+
+  <!-- Page Header -->
+  <div style="background:var(--teal);padding:40px 0 0">
+    <div class="container">
+      <h1 style="font-family:var(--font-serif);color:white;font-size:2rem;font-weight:700;margin-bottom:8px">Shop</h1>
+      <p style="color:rgba(255,255,255,0.65);font-size:14px;margin-bottom:24px">
+        {total} products{q ? ` matching "${q}"` : ''}{cat ? ` in ${displayCategories.find(c => c.slug === cat)?.name || cat}` : ''}
+      </p>
+
+      <!-- Search bar -->
+      <form action="/shop" method="get" style="display:flex;gap:8px;max-width:480px;padding-bottom:24px">
+        {cat && <input type="hidden" name="cat" value={cat}/>}
+        {filter && <input type="hidden" name="filter" value={filter}/>}
+        {sort && sort !== 'popular' && <input type="hidden" name="sort" value={sort}/>}
+        <input
+          name="q"
+          value={q}
+          placeholder="Search flowers, gifts, occasions…"
+          class="input"
+          style="flex:1;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.25);color:white;margin:0"
+        />
+        <button type="submit" class="btn btn-gold" style="flex-shrink:0">Search</button>
+      </form>
+
+      <!-- Category pills -->
+      <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:16px;scrollbar-width:none">
+        <a href="/shop" class={`filter-pill${!cat ? ' active' : ''}`}>All</a>
+        {displayCategories.map((c) => (
+          <a href={buildUrl({ cat: c.slug, page: '1' })} class={`filter-pill${cat === c.slug ? ' active' : ''}`}>
+            {c.icon || ''} {c.name}
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:28px;padding-bottom:60px">
+    <div style="display:grid;grid-template-columns:220px 1fr;gap:32px;align-items:start">
+
+      <!-- Sidebar Filters -->
+      <aside id="shop-sidebar" style="position:sticky;top:80px">
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px">
+
+          <!-- Occasion filter -->
+          <div style="margin-bottom:24px">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Occasion</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <a href={buildUrl({ occ: null, page: '1' })} style={`display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:13px;text-decoration:none;${!occ ? 'background:var(--cream);color:var(--teal);font-weight:600' : 'color:var(--text)'}`}>
+                All occasions
+              </a>
+              {displayOccasions.map((o) => (
+                <a href={buildUrl({ occ: o.id, page: '1' })} style={`display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:13px;text-decoration:none;${occ === o.id ? 'background:var(--cream);color:var(--teal);font-weight:600' : 'color:var(--text)'}`}>
+                  <span>{o.icon}</span> {o.name}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <!-- Quick filters -->
+          <div style="margin-bottom:24px">
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Filter</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              {[
+                { label:'All Products', val:'' },
+                { label:'New Arrivals', val:'new' },
+                { label:'Bestsellers', val:'bestseller' },
+                { label:'Featured', val:'featured' },
+                { label:'On Sale', val:'sale' },
+              ].map(f => (
+                <a href={buildUrl({ filter: f.val || null, page: '1' })} style={`display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:13px;text-decoration:none;${filter === f.val ? 'background:var(--cream);color:var(--teal);font-weight:600' : 'color:var(--text)'}`}>
+                  {f.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <!-- Sort -->
+          <div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Sort By</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              {[
+                { label:'Most Popular', val:'popular' },
+                { label:'Price: Low → High', val:'price-asc' },
+                { label:'Price: High → Low', val:'price-desc' },
+                { label:'Newest First', val:'newest' },
+              ].map(s => (
+                <a href={buildUrl({ sort: s.val, page: '1' })} style={`display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;font-size:13px;text-decoration:none;${sort === s.val ? 'background:var(--cream);color:var(--teal);font-weight:600' : 'color:var(--text)'}`}>
+                  {s.label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+      <!-- Product Grid -->
+      <main>
+        <!-- Active filters bar -->
+        {(q || cat || filter || occ) && (
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+            <span style="font-size:13px;color:var(--muted)">Active filters:</span>
+            {q && <span class="tag">Search: "{q}" <a href={buildUrl({ q: null })}>×</a></span>}
+            {cat && <span class="tag">{displayCategories.find(c => c.slug === cat)?.name || cat} <a href={buildUrl({ cat: null })}>×</a></span>}
+            {filter && <span class="tag">{filter} <a href={buildUrl({ filter: null })}>×</a></span>}
+            {occ && <span class="tag">{displayOccasions.find(o => o.id === occ)?.name || occ} <a href={buildUrl({ occ: null })}>×</a></span>}
+            <a href="/shop" style="font-size:12px;color:var(--muted);text-decoration:underline">Clear all</a>
+          </div>
+        )}
+
+        {paged.length === 0 && (
+          <div style="text-align:center;padding:80px 20px;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:16px">🌸</div>
+            <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px">No products found</div>
+            <p>Try a different search or browse all categories.</p>
+            <a href="/shop" class="btn btn-primary" style="margin-top:16px">View All</a>
+          </div>
+        )}
+
+        {paged.length > 0 && (
+          <div class="grid-4">
+            {paged.map((p) => (
+              <a href={`/shop/${p.slug}`} class="product-card" style={`text-decoration:none;${p.outOfStock ? 'opacity:0.65' : ''}`}>
+                {p.is_new_arrival && !p.hasDiscount && <div class="product-card-badge">New</div>}
+                {p.hasDiscount && <div class="product-card-badge gold">-{p.pct}%</div>}
+                {p.is_bestseller && !p.hasDiscount && !p.is_new_arrival && <div class="product-card-badge" style="background:var(--teal)">Bestseller</div>}
+                <button
+                  class="product-card-wishlist"
+                  data-product={p.id}
+                  onclick="event.preventDefault();event.stopPropagation();toggleWishlist(this)"
+                  aria-label="Add to wishlist"
+                >🤍</button>
+
+                <div style="aspect-ratio:1;background:var(--cream);display:flex;align-items:center;justify-content:center;font-size:72px;overflow:hidden;position:relative">
+                  {p.imgSrc && <img src={p.imgSrc} alt={p.name} style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0"/>}
+                  {!p.imgSrc && <span>{(p as any).emoji || '💐'}</span>}
+                  {p.outOfStock && (
+                    <div style="position:absolute;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center">
+                      <span style="color:white;font-size:13px;font-weight:700;letter-spacing:0.05em">OUT OF STOCK</span>
+                    </div>
+                  )}
+                </div>
+
+                <div class="product-card-body">
+                  <div class="product-card-category">{p.category_name || 'Bouquet'}</div>
+                  <div class="product-card-name">{p.name}</div>
+                  {p.isLowStock && <div style="font-size:11px;color:#B91C1C;font-weight:600;margin-bottom:4px">Only {p.stock} left!</div>}
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto">
+                    <div>
+                      <span class="product-card-price">{MVR(p.price)}</span>
+                      {p.hasDiscount && <span class="product-card-compare">{MVR(p.compare_price)}</span>}
+                    </div>
+                    {!p.outOfStock && (
+                      <button
+                        class="btn btn-primary btn-sm"
+                        style="padding:6px 12px;border-radius:8px;font-size:12px"
+                        onclick="event.preventDefault();event.stopPropagation();addToCart(this)"
+                        data-product={p.id}
+                        data-name={p.name}
+                        data-price={p.price}
+                      >+ Add</button>
+                    )}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+
+        <!-- Pagination -->
+        {pages > 1 && (
+          <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:40px;flex-wrap:wrap">
+            {page > 1 && <a href={buildUrl({ page: String(page - 1) })} class="btn btn-outline btn-sm">← Prev</a>}
+            {Array.from({ length: pages }, (_, i) => i + 1).map(n => (
+              <a
+                href={buildUrl({ page: String(n) })}
+                style={`min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;border:1px solid ${n === page ? 'var(--teal)' : 'var(--border)'};background:${n === page ? 'var(--teal)' : 'white'};color:${n === page ? 'white' : 'var(--text)'}`}
+              >{n}</a>
+            ))}
+            {page < pages && <a href={buildUrl({ page: String(page + 1) })} class="btn btn-outline btn-sm">Next →</a>}
+          </div>
+        )}
+      </main>
+    </div>
+  </div>
+
+</BaseLayout>
+
+<style>
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  text-decoration: none;
+  transition: all 0.15s;
+}
+.filter-pill:hover { background: rgba(255,255,255,0.18); color: white; }
+.filter-pill.active { background: var(--gold); border-color: var(--gold); color: white; font-weight: 600; }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text);
+}
+.tag a { color: var(--muted); text-decoration: none; font-weight: 700; }
+.tag a:hover { color: var(--teal); }
+
+@media (max-width: 768px) {
+  .container > div[style*="grid-template-columns:220px"] {
+    grid-template-columns: 1fr !important;
+  }
+  #shop-sidebar { position: static !important; display: none; }
+}
+</style>
+
+<script>
+function toggleWishlist(btn: HTMLButtonElement) {
+  const id = btn.dataset.product;
+  const wishlist: string[] = JSON.parse(localStorage.getItem('gft_wishlist') || '[]');
+  const idx = wishlist.indexOf(id!);
+  if (idx > -1) { wishlist.splice(idx, 1); btn.textContent = '🤍'; }
+  else { wishlist.push(id!); btn.textContent = '❤️'; }
+  localStorage.setItem('gft_wishlist', JSON.stringify(wishlist));
+}
+
+function addToCart(btn: HTMLButtonElement) {
+  const { product, name, price } = btn.dataset;
+  const cart: any[] = JSON.parse(localStorage.getItem('gft_cart') || '[]');
+  const existing = cart.find(i => i.id === product && !i.variant_id);
+  if (existing) existing.qty++;
+  else cart.push({ id: product, name, price: Number(price), qty: 1, variant_id: null });
+  localStorage.setItem('gft_cart', JSON.stringify(cart));
+  // Update cart count badge
+  const total = cart.reduce((s: number, i: any) => s + i.qty, 0);
+  const badge = document.getElementById('cart-count');
+  if (badge) { badge.textContent = String(total); badge.style.display = total > 0 ? 'flex' : 'none'; }
+  // Button feedback
+  const orig = btn.textContent;
+  btn.textContent = '✓ Added';
+  btn.style.background = 'var(--teal)';
+  setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 1200);
+}
+
+// Restore wishlist hearts on load
+document.addEventListener('DOMContentLoaded', () => {
+  const wishlist: string[] = JSON.parse(localStorage.getItem('gft_wishlist') || '[]');
+  document.querySelectorAll<HTMLButtonElement>('[data-product].product-card-wishlist').forEach(btn => {
+    if (wishlist.includes(btn.dataset.product!)) btn.textContent = '❤️';
+  });
+  const cart: any[] = JSON.parse(localStorage.getItem('gft_cart') || '[]');
+  const total = cart.reduce((s: number, i: any) => s + i.qty, 0);
+  const badge = document.getElementById('cart-count');
+  if (badge && total > 0) { badge.textContent = String(total); badge.style.display = 'flex'; }
+});
+</script>

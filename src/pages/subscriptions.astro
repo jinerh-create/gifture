@@ -1,0 +1,276 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const user = (Astro.locals as any).user;
+
+const PLANS = [
+  {
+    id: 'weekly', name: 'Weekly Fresh', icon: '🌹', price: 499, per: 'week',
+    desc: 'A fresh hand-picked bouquet every week — always different, always beautiful.',
+    features: ['New bouquet every 7 days', 'Seasonal & exotic flowers', 'Free same-day delivery', 'Skip or pause anytime'],
+    popular: true, color: '#E11D48',
+  },
+  {
+    id: 'biweekly', name: 'Biweekly Bloom', icon: '💐', price: 399, per: '2 weeks',
+    desc: 'Fresh flowers every two weeks. Perfect balance of regular beauty and value.',
+    features: ['New bouquet every 14 days', 'Mix of fresh & dried flowers', 'Free delivery', 'Flexible scheduling'],
+    popular: false, color: '#7C3AED',
+  },
+  {
+    id: 'monthly', name: 'Monthly Luxury', icon: '🌷', price: 299, per: 'month',
+    desc: 'One premium large arrangement per month. Affordable luxury for your space.',
+    features: ['Premium large arrangement', 'Curated by our florists', 'Free delivery', 'Surprise variety each time'],
+    popular: false, color: '#0EA5E9',
+  },
+  {
+    id: 'office', name: 'Office Bliss', icon: '🏢', price: 799, per: 'week',
+    desc: 'Keep your office vibrant with weekly premium arrangements for reception or desk.',
+    features: ['Large statement arrangement', 'Suitable for any office size', 'Invoice billing available', 'Dedicated account manager'],
+    popular: false, color: '#1D4ED8',
+  },
+];
+
+const TESTIMONIALS = [
+  { name:'Aishath Yoosuf', role:'Interior Designer', quote:"I\'ve had a Gifture subscription for 6 months. Every week I get a surprise — it brightens my whole apartment!", stars: 5 },
+  { name:'Mohamed Salah', role:'Restaurant Manager', quote:"Our restaurant tables always look fresh thanks to Gifture's office plan. Customers love it.", stars: 5 },
+  { name:'Fathimath Nasha', role:'Home Maker', quote:"Best gift I ever gave myself. The weekly flowers make my home feel like a five-star hotel.", stars: 5 },
+];
+
+const MVR = (n: number) => `MVR ${Math.round(n).toLocaleString()}`;
+---
+
+<BaseLayout title="Flower Subscriptions — Gifture" description="Subscribe to weekly, biweekly, or monthly flower deliveries across the Maldives.">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,var(--teal),#005555);padding:72px 0">
+    <div class="container" style="text-align:center">
+      <div style="font-size:13px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold-light);margin-bottom:12px">Never Miss a Moment</div>
+      <h1 style="font-family:var(--font-serif);font-size:3rem;font-weight:700;color:white;margin-bottom:16px;line-height:1.15">
+        Fresh Flowers,<br/>Every Week
+      </h1>
+      <p style="color:rgba(255,255,255,0.7);font-size:17px;max-width:520px;margin:0 auto 32px">Subscribe and wake up to beautiful, hand-picked flowers — delivered to your door on your schedule.</p>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+        <a href="#plans" class="btn btn-gold btn-lg">View Plans</a>
+        <a href="#how-it-works" class="btn btn-lg" style="background:rgba(255,255,255,0.1);color:white;border:1px solid rgba(255,255,255,0.25)">How it Works</a>
+      </div>
+      <div style="display:flex;gap:32px;justify-content:center;margin-top:40px;flex-wrap:wrap">
+        {[['500+','Happy subscribers'],['Free','Same-day delivery'],['Skip','Anytime, no fees']].map(([n, l]) => (
+          <div style="text-align:center">
+            <div style="font-family:var(--font-serif);font-size:1.8rem;font-weight:700;color:white">{n}</div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.6)">{l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:48px">
+        <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700">How it Works</h2>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px">
+        {[
+          { step:'1', icon:'📋', title:'Choose a Plan', desc:'Pick weekly, biweekly, or monthly. Choose your budget.' },
+          { step:'2', icon:'📍', title:'Set Your Address', desc:'We deliver anywhere in Malé and nearby islands.' },
+          { step:'3', icon:'🌹', title:'We Curate', desc:'Our florists hand-select the freshest seasonal flowers.' },
+          { step:'4', icon:'🚚', title:'Delivered Fresh', desc:'Your bouquet arrives at your door, beautifully packaged.' },
+        ].map(s => (
+          <div style="text-align:center;padding:24px 16px">
+            <div style="width:48px;height:48px;border-radius:50%;background:var(--cream);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:22px">
+              {s.icon}
+            </div>
+            <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--teal);margin-bottom:8px">Step {s.step}</div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px">{s.title}</div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.6">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Plans -->
+  <section id="plans" class="section" style="background:var(--cream)">
+    <div class="container">
+      <div style="text-align:center;margin-bottom:48px">
+        <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700">Choose Your Plan</h2>
+        <p style="color:var(--muted);margin-top:8px">Cancel or pause anytime. No long-term commitment.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px">
+        {PLANS.map(plan => (
+          <div style={`background:white;border:2px solid ${plan.popular ? plan.color : 'var(--border)'};border-radius:20px;padding:28px;position:relative;transition:box-shadow 0.2s`} class="plan-card">
+            {plan.popular && (
+              <div style={`position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:${plan.color};color:white;font-size:11px;font-weight:700;padding:4px 16px;border-radius:0 0 10px 10px;letter-spacing:0.05em`}>
+                MOST POPULAR
+              </div>
+            )}
+            <div style="text-align:center;margin-bottom:20px">
+              <div style="font-size:44px;margin-bottom:10px">{plan.icon}</div>
+              <div style="font-weight:700;font-size:18px;margin-bottom:6px">{plan.name}</div>
+              <p style="font-size:13px;color:var(--muted);line-height:1.6">{plan.desc}</p>
+              <div style="margin-top:16px">
+                <span style={`font-family:var(--font-serif);font-size:2rem;font-weight:700;color:${plan.color}`}>{MVR(plan.price)}</span>
+                <span style="color:var(--muted);font-size:14px"> / {plan.per}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px">
+              {plan.features.map(f => (
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px">
+                  <span style={`color:${plan.color};font-weight:700`}>✓</span>
+                  <span>{f}</span>
+                </div>
+              ))}
+            </div>
+            <button
+              onclick={`subscribePlan('${plan.id}','${plan.name}',${plan.price},'${plan.per}')`}
+              class="btn"
+              style={`width:100%;padding:12px;font-weight:700;background:${plan.popular ? plan.color : 'transparent'};color:${plan.popular ? 'white' : plan.color};border:2px solid ${plan.color}`}
+            >
+              Get Started →
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section class="section">
+    <div class="container">
+      <h2 style="font-family:var(--font-serif);font-size:2rem;font-weight:700;text-align:center;margin-bottom:40px">What Subscribers Say</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+        {TESTIMONIALS.map(t => (
+          <div style="background:var(--cream);border-radius:16px;padding:24px">
+            <div style="display:flex;gap:2px;margin-bottom:12px">
+              {[1,2,3,4,5].map(n => <span style={`color:${n<=t.stars ? '#F59E0B' : '#D1D5DB'};font-size:18px`}>★</span>)}
+            </div>
+            <p style="font-style:italic;color:var(--text);line-height:1.7;margin-bottom:16px">"{t.quote}"</p>
+            <div style="font-weight:700;font-size:14px">{t.name}</div>
+            <div style="font-size:12px;color:var(--muted)">{t.role}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section-sm" style="background:var(--cream)">
+    <div class="container" style="max-width:640px">
+      <h2 style="font-family:var(--font-serif);font-size:1.6rem;font-weight:700;margin-bottom:28px;text-align:center">Frequently Asked</h2>
+      {[
+        { q:"Can I skip a delivery?", a:"Yes! Log in to your account and skip any upcoming delivery with 24 hours' notice. No charges." },
+        { q:"Can I customize what flowers I receive?", a:"You can set preferences (no red flowers, allergies, etc.) and we'll do our best to accommodate." },
+        { q:"How is the first delivery scheduled?", a:"You choose your first delivery date during checkout. Future deliveries follow your selected schedule." },
+        { q:"What if I'm not home?", a:"Our driver will leave the bouquet at your door or with a neighbour. You'll receive a photo confirmation." },
+        { q:"Can I cancel anytime?", a:"Yes, cancel anytime from your account. If you cancel after a delivery is dispatched, that delivery is final." },
+      ].map(faq => (
+        <details style="border-bottom:1px solid var(--border);padding:16px 0">
+          <summary style="font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">
+            {faq.q}
+            <span style="font-size:20px;color:var(--muted)">+</span>
+          </summary>
+          <p style="color:var(--muted);line-height:1.7;margin-top:10px;font-size:14px">{faq.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <!-- Subscribe modal -->
+  <div id="sub-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px">
+    <div style="background:white;border-radius:20px;padding:32px;max-width:460px;width:100%;max-height:90vh;overflow-y:auto">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div style="font-family:var(--font-serif);font-size:1.3rem;font-weight:700" id="sub-modal-title">Subscribe</div>
+        <button onclick="closeSubModal()" style="border:none;background:none;font-size:24px;cursor:pointer;color:var(--muted)">×</button>
+      </div>
+      <form id="sub-form" onsubmit="confirmSubscription(event)" style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Delivery Island *</label>
+          <input id="sub-island" class="input" placeholder="Malé, Hulhumalé…" required style="margin:0"/>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Delivery Address *</label>
+          <input id="sub-address" class="input" placeholder="House no., Street" required style="margin:0"/>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Preferred Day</label>
+          <select id="sub-day" class="input" style="margin:0">
+            {['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map((d,i) => <option value={i}>{d}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Recipient Name</label>
+          <input id="sub-recipient" class="input" placeholder="Who receives the flowers?" style="margin:0"/>
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Flower Preferences (optional)</label>
+          <textarea id="sub-prefs" class="input" placeholder="e.g. no red flowers, prefer pastel colors…" style="height:64px;resize:vertical;margin:0"></textarea>
+        </div>
+        <div style="background:var(--cream);border-radius:10px;padding:14px;font-size:13px">
+          <div style="font-weight:700;margin-bottom:4px" id="sub-summary"></div>
+          <div style="color:var(--muted)">First payment charged on first delivery. Cancel anytime.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:14px;font-size:16px">Confirm Subscription</button>
+        {!user && <p style="font-size:12px;color:var(--muted);text-align:center">You'll be asked to sign in or create an account.</p>}
+      </form>
+    </div>
+  </div>
+
+</BaseLayout>
+
+<style>
+.plan-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.10); }
+details summary::-webkit-details-marker { display: none; }
+details[open] summary span { transform: rotate(45deg); }
+@media (max-width:768px) {
+  div[style*="grid-template-columns:repeat(4"] { grid-template-columns:repeat(2,1fr)!important; }
+  div[style*="grid-template-columns:repeat(3,1fr)"] { grid-template-columns:1fr!important; }
+}
+</style>
+
+<script>
+let selectedPlan: any = null;
+
+function subscribePlan(id: string, name: string, price: number, per: string) {
+  selectedPlan = { id, name, price, per };
+  (document.getElementById('sub-modal-title') as HTMLElement).textContent = `Subscribe — ${name}`;
+  (document.getElementById('sub-summary') as HTMLElement).textContent = `MVR ${price.toLocaleString()} / ${per}`;
+  const modal = document.getElementById('sub-modal') as HTMLElement;
+  modal.style.display = 'flex';
+}
+
+function closeSubModal() {
+  (document.getElementById('sub-modal') as HTMLElement).style.display = 'none';
+}
+
+async function confirmSubscription(e: Event) {
+  e.preventDefault();
+  if (!selectedPlan) return;
+  const USER_LOGGED_IN = document.cookie.includes('gft_session');
+  if (!USER_LOGGED_IN) {
+    location.href = '/login?next=/subscriptions';
+    return;
+  }
+  const payload = {
+    plan_id: selectedPlan.id,
+    price: selectedPlan.price,
+    delivery_island: (document.getElementById('sub-island') as HTMLInputElement).value,
+    delivery_address: (document.getElementById('sub-address') as HTMLInputElement).value,
+    delivery_day: (document.getElementById('sub-day') as HTMLSelectElement).value,
+    recipient_name: (document.getElementById('sub-recipient') as HTMLInputElement).value,
+    preferences: (document.getElementById('sub-prefs') as HTMLTextAreaElement).value,
+  };
+  const res = await fetch('/api/subscriptions', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  if (res.ok) {
+    closeSubModal();
+    alert('🌹 Subscription confirmed! Check your account for details.');
+    location.href = '/account?tab=subscriptions';
+  } else {
+    alert('Something went wrong. Please try again.');
+  }
+}
+
+document.getElementById('sub-modal')?.addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeSubModal();
+});
+</script>

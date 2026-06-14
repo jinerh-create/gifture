@@ -1,0 +1,439 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const user = (Astro.locals as any).user;
+
+const ISLANDS = [
+  'Malé','Hulhumalé','Vilimalé','Maafushi','Thulusdhoo','Mathiveri',
+  'Ukulhas','Rasdhoo','Alif Alif','Alif Dhaal','Baa Atoll','Dhaalu',
+  'Faafu','Gaafu Alif','Gaafu Dhaal','Haa Alif','Haa Dhaal',
+  'Kaafu','Laamu','Lhaviyani','Meemu','Noonu','Raa','Seenu','Shaviyani',
+  'Thaa','Vaavu',
+];
+
+const TIME_SLOTS = [
+  '8:00 AM – 11:00 AM',
+  '11:00 AM – 2:00 PM',
+  '2:00 PM – 5:00 PM',
+  '5:00 PM – 8:00 PM',
+];
+---
+
+<BaseLayout title="Checkout — Gifture">
+
+  <div style="background:var(--teal);padding:32px 0 24px">
+    <div class="container">
+      <!-- Steps -->
+      <div style="display:flex;align-items:center;gap:0;margin-bottom:20px">
+        {[['1','Delivery'],['2','Payment'],['3','Confirm']].map((s, i) => (
+          <div style="display:flex;align-items:center">
+            <div id={`step-indicator-${i}`} style={`display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:${i===0 ? 'white' : 'rgba(255,255,255,0.45)'}`}>
+              <span style={`width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;background:${i===0 ? 'var(--gold)' : 'rgba(255,255,255,0.15)'}`}>{s[0]}</span>
+              {s[1]}
+            </div>
+            {i < 2 && <span style="margin:0 12px;color:rgba(255,255,255,0.3)">→</span>}
+          </div>
+        ))}
+      </div>
+      <h1 style="font-family:var(--font-serif);color:white;font-size:1.8rem;font-weight:700">Checkout</h1>
+    </div>
+  </div>
+
+  <div class="container" style="padding-top:32px;padding-bottom:60px">
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:32px;align-items:start">
+
+      <!-- Left: Form steps -->
+      <div>
+
+        <!-- Step 1: Delivery -->
+        <div id="step-1" class="checkout-step">
+          <div class="step-header">🚚 Delivery Details</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+            <div class="form-group">
+              <label class="form-label">Recipient Name *</label>
+              <input id="recipient-name" class="input" placeholder="Full name" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Recipient Phone *</label>
+              <input id="recipient-phone" class="input" placeholder="+960 7xx xxxx" required/>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Island / Location *</label>
+            <select id="delivery-island" class="input" required>
+              <option value="">Select island…</option>
+              {ISLANDS.map(isl => <option value={isl}>{isl}</option>)}
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Delivery Address *</label>
+            <input id="delivery-address" class="input" placeholder="House/Flat number, Street" required/>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+            <div class="form-group">
+              <label class="form-label">Delivery Date *</label>
+              <input id="delivery-date" type="date" class="input" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Time Slot *</label>
+              <select id="delivery-slot" class="input" required>
+                <option value="">Select time…</option>
+                {TIME_SLOTS.map(slot => <option value={slot}>{slot}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px">
+            <label class="form-label">Delivery Notes</label>
+            <textarea id="delivery-notes" class="input" placeholder="Gate code, landmark, special instructions…" style="height:72px;resize:vertical;margin:0"></textarea>
+          </div>
+
+          <!-- Gifting -->
+          <div style="background:var(--cream);border-radius:12px;padding:16px;margin-bottom:20px">
+            <div style="font-weight:600;margin-bottom:10px;font-size:14px">🎁 Gifting Options</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <label style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer">
+                <input type="checkbox" id="is-anonymous" style="accent-color:var(--teal)"/>
+                Anonymous delivery
+              </label>
+              <label style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer">
+                <input type="checkbox" id="is-surprise" style="accent-color:var(--teal)"/>
+                Surprise mode
+              </label>
+              <div>
+                <label class="form-label">Greeting Message</label>
+                <textarea id="greeting" class="input" placeholder="Your heartfelt message…" style="height:64px;resize:vertical;margin:0"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="goToStep(2)" class="btn btn-primary" style="width:100%;padding:14px;font-size:16px">
+            Continue to Payment →
+          </button>
+        </div>
+
+        <!-- Step 2: Payment -->
+        <div id="step-2" class="checkout-step" style="display:none">
+          <div class="step-header">💳 Payment</div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+            {[
+              { id:'bml', label:'BML Online Transfer', icon:'🏦' },
+              { id:'mib', label:'MIB Internet Banking', icon:'🏛️' },
+              { id:'cash', label:'Cash on Delivery', icon:'💵' },
+              { id:'card', label:'Credit / Debit Card', icon:'💳' },
+            ].map((pm) => (
+              <label style="display:flex;align-items:center;gap:12px;padding:14px 16px;border:2px solid var(--border);border-radius:12px;cursor:pointer;transition:border-color 0.15s" class="payment-option">
+                <input type="radio" name="payment" value={pm.id} style="accent-color:var(--teal)" onchange="selectPayment(this)"/>
+                <span style="font-size:20px">{pm.icon}</span>
+                <span style="font-weight:600;font-size:14px">{pm.label}</span>
+              </label>
+            ))}
+          </div>
+
+          <!-- Card fields (shown when card selected) -->
+          <div id="card-fields" style="display:none;background:var(--cream);border-radius:12px;padding:16px;margin-bottom:20px">
+            <div class="form-group" style="margin-bottom:12px">
+              <label class="form-label">Card Number</label>
+              <input class="input" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)"/>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div class="form-group">
+                <label class="form-label">Expiry</label>
+                <input class="input" placeholder="MM / YY" maxlength="7"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">CVV</label>
+                <input class="input" placeholder="123" maxlength="4" type="password"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coupon -->
+          <div style="margin-bottom:20px;padding:16px;background:white;border:1px solid var(--border);border-radius:12px">
+            <div style="font-size:13px;font-weight:600;margin-bottom:10px">🏷️ Coupon Code</div>
+            <div style="display:flex;gap:8px">
+              <input id="coupon-code" class="input" placeholder="e.g. WELCOME20" style="margin:0;flex:1"/>
+              <button onclick="applyCoupon()" class="btn btn-outline btn-sm">Apply</button>
+            </div>
+            <div id="coupon-result" style="font-size:12px;margin-top:6px"></div>
+          </div>
+
+          <div style="display:flex;gap:12px">
+            <button onclick="goToStep(1)" class="btn btn-outline" style="flex:1;padding:14px">← Back</button>
+            <button onclick="goToStep(3)" class="btn btn-primary" style="flex:2;padding:14px;font-size:16px">Review Order →</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Confirm -->
+        <div id="step-3" class="checkout-step" style="display:none">
+          <div class="step-header">✅ Review & Confirm</div>
+
+          <div id="review-content" style="margin-bottom:24px"></div>
+
+          <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:12px;padding:16px;margin-bottom:20px;font-size:13px;color:#166534">
+            🌹 By placing this order you confirm the details above are correct. You'll receive a WhatsApp confirmation once your order is placed.
+          </div>
+
+          <div style="display:flex;gap:12px">
+            <button onclick="goToStep(2)" class="btn btn-outline" style="flex:1;padding:14px">← Back</button>
+            <button onclick="placeOrder()" class="btn btn-gold" style="flex:2;padding:14px;font-size:16px">🛒 Place Order</button>
+          </div>
+        </div>
+
+        <!-- Step 4: Success -->
+        <div id="step-4" class="checkout-step" style="display:none;text-align:center;padding:40px 0">
+          <div style="font-size:80px;margin-bottom:20px">🌸</div>
+          <h2 style="font-family:var(--font-serif);font-size:2rem;margin-bottom:12px;color:var(--teal)">Order Placed!</h2>
+          <p style="color:var(--muted);margin-bottom:8px">Your order has been received. We'll start preparing it right away.</p>
+          <div id="order-number-display" style="font-size:1.2rem;font-weight:700;color:var(--teal);margin:16px 0"></div>
+          <p style="color:var(--muted);font-size:14px;margin-bottom:24px">You'll receive a WhatsApp update with tracking details.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <a href="/track" class="btn btn-primary">Track Order</a>
+            <a href="/shop" class="btn btn-outline">Continue Shopping</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Order summary -->
+      <aside style="position:sticky;top:80px">
+        <div style="background:white;border:1px solid var(--border);border-radius:16px;padding:20px">
+          <div style="font-weight:700;font-size:15px;margin-bottom:16px">Your Order</div>
+          <div id="checkout-items" style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+            <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Loading cart…</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:14px">
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--muted)">Subtotal</span>
+              <span id="co-subtotal" style="font-weight:600">MVR 0</span>
+            </div>
+            <div id="co-discount-row" style="display:none;justify-content:space-between">
+              <span style="color:#059669">Discount</span>
+              <span id="co-discount" style="color:#059669;font-weight:600">−MVR 0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--muted)">Delivery</span>
+              <span id="co-delivery" style="font-weight:600">MVR 30</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);font-size:16px;font-weight:700">
+              <span>Total</span>
+              <span id="co-total" style="color:var(--teal)">MVR 0</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+</BaseLayout>
+
+<style>
+.checkout-step { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 16px; }
+.step-header { font-family: var(--font-serif); font-size: 1.3rem; font-weight: 700; margin-bottom: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 13px; font-weight: 600; color: var(--text); }
+.payment-option:has(input:checked) { border-color: var(--teal); background: var(--cream); }
+
+@media (max-width: 768px) {
+  .container > div[style*="grid-template-columns:1fr 340px"] { grid-template-columns: 1fr !important; }
+  div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+}
+</style>
+
+<script>
+const DELIVERY_FEE = 30;
+let couponDiscount = 0;
+let currentStep = 1;
+
+function MVR(n: number) { return 'MVR ' + Math.round(n).toLocaleString(); }
+
+function getCart(): any[] { return JSON.parse(localStorage.getItem('gft_cart') || '[]'); }
+
+function loadSummary() {
+  const cart = getCart();
+  const subtotal = cart.reduce((s: number, i: any) => s + i.price * i.qty, 0);
+  const discount = couponDiscount > 1 ? Math.min(couponDiscount, subtotal) : subtotal * couponDiscount;
+  const delivery = subtotal > 0 ? DELIVERY_FEE : 0;
+  const total = Math.max(0, subtotal - discount + delivery);
+
+  (document.getElementById('co-subtotal') as HTMLElement).textContent = MVR(subtotal);
+  (document.getElementById('co-delivery') as HTMLElement).textContent = MVR(delivery);
+  (document.getElementById('co-total') as HTMLElement).textContent = MVR(total);
+
+  const discRow = document.getElementById('co-discount-row') as HTMLElement;
+  if (discount > 0) { discRow.style.display = 'flex'; (document.getElementById('co-discount') as HTMLElement).textContent = '−' + MVR(discount); }
+  else discRow.style.display = 'none';
+
+  const itemsEl = document.getElementById('checkout-items') as HTMLElement;
+  if (cart.length === 0) {
+    itemsEl.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Cart is empty</div>';
+  } else {
+    itemsEl.innerHTML = cart.map((i: any) => `
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+        <span>${i.name} × ${i.qty}</span>
+        <span style="font-weight:600">${MVR(i.price * i.qty)}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function goToStep(n: number) {
+  if (n === 2) {
+    const name = (document.getElementById('recipient-name') as HTMLInputElement).value.trim();
+    const phone = (document.getElementById('recipient-phone') as HTMLInputElement).value.trim();
+    const island = (document.getElementById('delivery-island') as HTMLSelectElement).value;
+    const address = (document.getElementById('delivery-address') as HTMLInputElement).value.trim();
+    const date = (document.getElementById('delivery-date') as HTMLInputElement).value;
+    const slot = (document.getElementById('delivery-slot') as HTMLSelectElement).value;
+    if (!name || !phone || !island || !address || !date || !slot) {
+      alert('Please fill in all required delivery fields.');
+      return;
+    }
+  }
+
+  if (n === 3) {
+    const payment = (document.querySelector('input[name="payment"]:checked') as HTMLInputElement)?.value;
+    if (!payment) { alert('Please select a payment method.'); return; }
+    buildReview();
+  }
+
+  document.querySelectorAll('.checkout-step').forEach((el: any) => el.style.display = 'none');
+  (document.getElementById(`step-${n}`) as HTMLElement).style.display = 'block';
+  currentStep = n;
+
+  // Update step indicators
+  [0,1,2].forEach(i => {
+    const ind = document.getElementById(`step-indicator-${i}`) as HTMLElement;
+    if (!ind) return;
+    const circle = ind.querySelector('span') as HTMLElement;
+    if (i < n - 1) { ind.style.color = 'rgba(255,255,255,0.6)'; circle.style.background = '#059669'; }
+    else if (i === n - 1) { ind.style.color = 'white'; circle.style.background = 'var(--gold)'; }
+    else { ind.style.color = 'rgba(255,255,255,0.4)'; circle.style.background = 'rgba(255,255,255,0.15)'; }
+  });
+}
+
+function selectPayment(input: HTMLInputElement) {
+  const cardFields = document.getElementById('card-fields') as HTMLElement;
+  cardFields.style.display = input.value === 'card' ? 'block' : 'none';
+}
+
+function formatCard(input: HTMLInputElement) {
+  input.value = input.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+}
+
+function applyCoupon() {
+  const code = (document.getElementById('coupon-code') as HTMLInputElement).value.trim().toUpperCase();
+  const resultEl = document.getElementById('coupon-result') as HTMLElement;
+  const COUPONS: Record<string, number> = { 'WELCOME20': 0.20, 'GIFTURE10': 0.10, 'FLAT50': 50 };
+  if (COUPONS[code] !== undefined) {
+    couponDiscount = COUPONS[code];
+    resultEl.textContent = '✓ Coupon applied!';
+    resultEl.style.color = '#059669';
+    loadSummary();
+  } else {
+    resultEl.textContent = '✕ Invalid code.';
+    resultEl.style.color = '#B91C1C';
+  }
+}
+
+function buildReview() {
+  const name = (document.getElementById('recipient-name') as HTMLInputElement).value;
+  const phone = (document.getElementById('recipient-phone') as HTMLInputElement).value;
+  const island = (document.getElementById('delivery-island') as HTMLSelectElement).value;
+  const address = (document.getElementById('delivery-address') as HTMLInputElement).value;
+  const date = (document.getElementById('delivery-date') as HTMLInputElement).value;
+  const slot = (document.getElementById('delivery-slot') as HTMLSelectElement).value;
+  const payment = (document.querySelector('input[name="payment"]:checked') as HTMLInputElement)?.value;
+  const greeting = (document.getElementById('greeting') as HTMLTextAreaElement).value;
+  const cart = getCart();
+  const subtotal = cart.reduce((s: number, i: any) => s + i.price * i.qty, 0);
+  const total = Math.max(0, subtotal - (couponDiscount > 1 ? couponDiscount : subtotal * couponDiscount) + DELIVERY_FEE);
+
+  (document.getElementById('review-content') as HTMLElement).innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div style="font-weight:700;margin-bottom:10px;font-size:14px">📦 Delivery</div>
+        <div style="font-size:14px;color:var(--text);display:grid;gap:6px">
+          <div><b>Recipient:</b> ${name} · ${phone}</div>
+          <div><b>Address:</b> ${address}, ${island}</div>
+          <div><b>When:</b> ${date} · ${slot}</div>
+          ${greeting ? `<div><b>Message:</b> "${greeting}"</div>` : ''}
+        </div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div style="font-weight:700;margin-bottom:10px;font-size:14px">💳 Payment</div>
+        <div style="font-size:14px">${payment?.toUpperCase()}</div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:12px;padding:16px">
+        <div style="font-weight:700;margin-bottom:10px;font-size:14px">🛒 Items</div>
+        ${cart.map((i: any) => `<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${i.name} × ${i.qty}</span><span>${MVR(i.price * i.qty)}</span></div>`).join('')}
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;padding-top:10px;border-top:1px solid var(--border)"><span>Total</span><span style="color:var(--teal)">${MVR(total)}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+async function placeOrder() {
+  const btn = document.querySelector('[onclick="placeOrder()"]') as HTMLButtonElement;
+  btn.textContent = 'Placing order…';
+  btn.disabled = true;
+
+  const cart = getCart();
+  const subtotal = cart.reduce((s: number, i: any) => s + i.price * i.qty, 0);
+  const discount = couponDiscount > 1 ? Math.min(couponDiscount, subtotal) : subtotal * couponDiscount;
+  const total = Math.max(0, subtotal - discount + DELIVERY_FEE);
+
+  const payload = {
+    items: cart,
+    recipient_name: (document.getElementById('recipient-name') as HTMLInputElement).value,
+    recipient_phone: (document.getElementById('recipient-phone') as HTMLInputElement).value,
+    delivery_island: (document.getElementById('delivery-island') as HTMLSelectElement).value,
+    delivery_address: (document.getElementById('delivery-address') as HTMLInputElement).value,
+    delivery_date: (document.getElementById('delivery-date') as HTMLInputElement).value,
+    delivery_slot: (document.getElementById('delivery-slot') as HTMLSelectElement).value,
+    delivery_notes: (document.getElementById('delivery-notes') as HTMLTextAreaElement).value,
+    greeting_message: (document.getElementById('greeting') as HTMLTextAreaElement).value,
+    is_anonymous: (document.getElementById('is-anonymous') as HTMLInputElement).checked,
+    surprise_mode: (document.getElementById('is-surprise') as HTMLInputElement).checked,
+    payment_method: (document.querySelector('input[name="payment"]:checked') as HTMLInputElement)?.value,
+    subtotal, discount, delivery_fee: DELIVERY_FEE, total,
+  };
+
+  try {
+    const res = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json() as any;
+    if (res.ok) {
+      localStorage.removeItem('gft_cart');
+      const badge = document.getElementById('cart-count');
+      if (badge) badge.style.display = 'none';
+      document.querySelectorAll('.checkout-step').forEach((el: any) => el.style.display = 'none');
+      (document.getElementById('step-4') as HTMLElement).style.display = 'block';
+      (document.getElementById('order-number-display') as HTMLElement).textContent = `Order #${data.order_number}`;
+    } else {
+      alert(data.error || 'Failed to place order. Please try again.');
+      btn.textContent = '🛒 Place Order';
+      btn.disabled = false;
+    }
+  } catch {
+    // Demo mode — just show success
+    localStorage.removeItem('gft_cart');
+    document.querySelectorAll('.checkout-step').forEach((el: any) => el.style.display = 'none');
+    (document.getElementById('step-4') as HTMLElement).style.display = 'block';
+    const orderNum = 'GFT' + Date.now().toString().slice(-6);
+    (document.getElementById('order-number-display') as HTMLElement).textContent = `Order #${orderNum}`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Set min date to today
+  const dateInput = document.getElementById('delivery-date') as HTMLInputElement;
+  const today = new Date().toISOString().split('T')[0];
+  dateInput.min = today;
+  dateInput.value = today;
+  loadSummary();
+});
+</script>
